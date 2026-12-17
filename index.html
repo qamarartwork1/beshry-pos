@@ -126,6 +126,7 @@ h2.page{font-size:22px;font-weight:700;margin-bottom:2px}
 p.sub{margin:2px 0 16px;color:var(--muted);font-size:13.5px}
 .row{display:flex;align-items:center;gap:10px}
 .grid-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.grid-cards.wide{grid-template-columns:repeat(auto-fit,minmax(255px,1fr))}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-sm)}
 .stat .k{font-size:12.5px;color:var(--muted);font-weight:500}
 .stat .v{font-family:var(--head);font-weight:700;font-size:26px;margin-top:4px;letter-spacing:-.02em}
@@ -1026,7 +1027,7 @@ function renderDay(view) {
       '<div class="row"><button class="btn" id="printShift">طباعة ملخص</button>' +
       '<button class="btn primary" id="closeBtn" ' + (ss.length ? '' : 'disabled') + '>تقفيل اليوم</button></div>' +
     '</div>' +
-    '<div class="grid-cards" style="margin-top:14px">' +
+    '<div class="grid-cards wide" style="margin-top:14px">' +
       '<div class="stat brand"><div class="k">إجمالي المبيعات</div><div class="v">' + money(total) + ' <small>' + cur + '</small></div>' +
         '<div class="k" style="margin-top:2px">كاش + كارت</div></div>' +
       '<div class="stat"><div class="k">عدد الأوردرات</div><div class="v">' + ss.length + '</div></div>' +
