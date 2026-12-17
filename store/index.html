@@ -180,6 +180,18 @@ h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:-.01em}
   padding:10px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:.16s;z-index:40;pointer-events:none;white-space:nowrap;
 }
 .toast.on{opacity:1;transform:translateX(50%) translateY(0)}
+
+/* شريط التواصل */
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.cbtn{display:flex;align-items:center;gap:9px;padding:11px 13px;border-radius:14px;text-decoration:none;font-size:13.5px;font-weight:700;line-height:1.2;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#eaf3ef}
+.cbtn svg{width:19px;height:19px;flex:none}
+.cbtn .lbl{font-weight:600;opacity:.85;font-size:12.5px}
+.cbtn b{margin-inline-start:auto;font-weight:800;letter-spacing:.3px;direction:ltr}
+.cbtn.call{background:#f4c95d;border-color:#f4c95d;color:#0c2a22}
+.cbtn.call .lbl{opacity:.75}
+.cbtn.wa{background:#1faa59;border-color:#1faa59;color:#fff}
+.cbtn:active{transform:scale(.985)}
+@media (max-width:360px){.cbtn .lbl{display:none}}
 </style>
 </head>
 <body>
@@ -198,6 +210,18 @@ h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:-.01em}
   <div class="searchwrap">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="بتدور على إيه؟ لبن، أرز، مياه…">
+  </div>
+  <div class="contact">
+    <a class="cbtn call" id="btnCall" href="tel:+201101906143">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h3l1.5 4-2 1.5a12 12 0 006 6L16.5 12l4 1.5v3a2 2 0 01-2.2 2A17 17 0 014.5 5.2 2 2 0 016.5 3z"/></svg>
+      <span class="lbl">اتصل بالمحل</span>
+      <b id="shopNum">01101906143</b>
+    </a>
+    <a class="cbtn wa" id="btnWa" href="https://wa.me/201101906143" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 2a8 8 0 016.4 12.8l-.3.4.7 2.5-2.6-.7-.4.2A8 8 0 1112 4zm-3.3 4c-.2 0-.5 0-.7.3-.3.3-.9.9-.9 2s.8 2.3 1 2.5c.1.2 1.6 2.5 3.9 3.4 1.9.8 2.3.6 2.7.6.4 0 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.6-.3-1.5-.7c-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.6 6.6 0 01-1.9-1.2 7 7 0 01-1.3-1.7c-.1-.2 0-.3.1-.4l.5-.6c.1-.2.1-.3 0-.5l-.7-1.6c-.1-.3-.2-.3-.4-.3z"/></svg>
+      <span class="lbl">كلمنا واتساب</span>
+      <b>رد سريع</b>
+    </a>
   </div>
 </header>
 
@@ -245,9 +269,9 @@ h1,h2,h3{font-family:var(--head);margin:0;letter-spacing:-.01em}
    صفحة المتجر — بشري ماركت
    ============================================================ */
 
-/* ⬇⬇⬇ غيّر الرقم ده لرقم واتساب المحل (بالكود الدولي، بدون + وبدون مسافات) ⬇⬇⬇ */
-const SHOP_WHATSAPP = '200000000000';
-/* ⬆⬆⬆ مثال لرقم مصري: 201012345678 ⬆⬆⬆ */
+/* ⬇⬇⬇ رقم واتساب المحل — بالكود الدولي، بدون + وبدون مسافات (مثال: 201012345678) ⬇⬇⬇ */
+const SHOP_WHATSAPP = '201101906143';
+/* ⬆⬆⬆ لو الرقم اتغير، ده المكان الوحيد اللي بيتعدل — الزرار والطلب بياخدوه من هنا ⬆⬆⬆ */
 
 const SHOP = {
   name: 'بشري ماركت',
@@ -460,14 +484,21 @@ function orderText() {
   const ls = lines();
   const name = ($('#custName').value || '').trim();
   const note = ($('#custNote').value || '').trim();
-  const rows = ls.map(l => '• ' + l.q + ' × ' + l.p.name + ' — ' + money(l.p.price * l.q) + ' ' + CUR).join('\n');
-  let msg = 'طلب من ' + SHOP.name + '\n' +
-    '--------------------\n' + rows + '\n--------------------\n' +
-    'الإجمالي: ' + money(total()) + ' ' + CUR + '\n';
-  if (name) msg += 'الاسم: ' + name + '\n';
-  if (note) msg += 'ملاحظات: ' + note + '\n';
-  msg += '\n(الطلب اتبعت من صفحة المتجر)';
+  const rows = ls.map(l => '• ' + qtyTxt(l.q) + ' × ' + l.p.name + ' — ' + money(l.p.price * l.q) + ' ' + CUR).join('\n');
+  let msg = '*طلب جديد — ' + SHOP.name + '*\n\n' +
+    'أهلاً، محتاج أطلب الآتي:\n' + rows + '\n\n' +
+    '*الإجمالي: ' + money(total()) + ' ' + CUR + '*';
+  if (name) msg += '\n\n*الاسم:* ' + name;
+  if (note) msg += '\n*العنوان / ملاحظات:* ' + note;
+  msg += '\n\nشكراً، وفي انتظار تأكيد الطلب.';
   return msg;
+}
+
+function qtyTxt(n) { return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100); }
+
+function contactNumber() {
+  const n = String(SHOP_WHATSAPP || '').replace(/\D/g, '');
+  return n;
 }
 
 function sendOrder() {
@@ -479,6 +510,12 @@ function sendOrder() {
 
 function boot() {
   $('#shopName').textContent = SHOP.name;
+  const num = contactNumber();
+  const call = $('#btnCall'), wa = $('#btnWa');
+  if (call) call.href = 'tel:+' + num;
+  if (wa) wa.href = 'https://wa.me/' + num;
+  const numTxt = $('#shopNum');
+  if (numTxt) numTxt.textContent = '0' + num.slice(2);
   $('#shopTag').textContent = SHOP.tag;
   document.title = SHOP.name + ' — اطلب أونلاين';
   if (SHOP_WHATSAPP.indexOf('0000000') >= 0) $('#warn').style.display = '';
