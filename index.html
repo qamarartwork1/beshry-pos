@@ -483,7 +483,7 @@ function seed() {
       pushSale(ts, idxs, (k + back) % 3 === 0 ? 'card' : 'cash', idxs.map((_, j) => 1 + ((k + j) % 2)));
     }
     if (back % 2 === 0) {
-      expenses.push({ id: uid('e'), ts: start + 4 * 3600000, amount: 400 + back * 150, note: 'بضاعة من المخزن', cat: 'بضاعة' });
+      expenses.push({ id: uid('e'), ts: start + 4 * 3600000, amount: 400 + back * 150, note: 'بضاعة من المخزن', cat: 'بضاعة', pay: 'cash' });
     }
   }
   /* الشفت الحالي: عشر فواتير من أول اليوم لحد دلوقتي */
@@ -500,8 +500,8 @@ function seed() {
     const ts = Math.round(startT + (endT - startT) * k / (today.length - 1));
     pushSale(ts, d[0], d[1], d[0].map((_, j) => (j % 2) + 1));
   });
-  expenses.push({ id: uid('e'), ts: Math.round(startT + (endT - startT) * 0.35), amount: 1200, note: 'بضاعة من المخزن', cat: 'بضاعة' });
-  expenses.push({ id: uid('e'), ts: Math.round(startT + (endT - startT) * 0.62), amount: 180, note: 'فاتورة كهربا', cat: 'فواتير' });
+  expenses.push({ id: uid('e'), ts: Math.round(startT + (endT - startT) * 0.35), amount: 700, note: 'بضاعة من المخزن', cat: 'بضاعة', pay: 'cash' });
+  expenses.push({ id: uid('e'), ts: Math.round(startT + (endT - startT) * 0.62), amount: 180, note: 'فاتورة كهربا (بكارت)', cat: 'فواتير', pay: 'card' });
   return {
     v: 1,
     settings: {
@@ -523,6 +523,9 @@ function shiftFrom() { const c = lastClose(); return Math.max(c ? c.toTs : 0, st
 function shiftSales() { const t = shiftFrom(); return S.sales.filter(s => s.ts > t); }
 function shiftExpenses() { const t = shiftFrom(); return S.expenses.filter(e => e.ts > t); }
 function sum(arr, f) { return arr.reduce((a, x) => a + f(x), 0); }
+/* المصروف ممكن يتدفع كاش (بيخرج من الدرج) أو كارت/تحويل (مش بيخرج من الدرج) */
+function expCash(list) { return sum(list.filter(e => e.pay !== 'card'), e => e.amount); }
+function expCard(list) { return sum(list.filter(e => e.pay === 'card'), e => e.amount); }
 
 /* ---------------- chrome ---------------- */
 let toastTimer = null;
@@ -1008,9 +1011,12 @@ function renderDay(view) {
   const cash = sum(ss.filter(s => s.pay === 'cash'), s => s.total);
   const card = sum(ss.filter(s => s.pay === 'card'), s => s.total);
   const total = cash + card;
-  const expTotal = sum(ex, e => e.amount);
+  const exCash = expCash(ex), exCard = expCard(ex), expTotal = exCash + exCard;
+  const drawer = cash - exCash;
+  const net = total - expTotal;
   const from = shiftFrom();
   const lc = lastClose();
+  const cur = esc(S.settings.cur);
 
   view.innerHTML =
     '<div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">' +
@@ -1021,12 +1027,21 @@ function renderDay(view) {
       '<button class="btn primary" id="closeBtn" ' + (ss.length ? '' : 'disabled') + '>تقفيل اليوم</button></div>' +
     '</div>' +
     '<div class="grid-cards" style="margin-top:14px">' +
-      '<div class="stat brand"><div class="k">إجمالي المبيعات</div><div class="v">' + money(total) + ' <small>' + esc(S.settings.cur) + '</small></div></div>' +
+      '<div class="stat brand"><div class="k">إجمالي المبيعات</div><div class="v">' + money(total) + ' <small>' + cur + '</small></div>' +
+        '<div class="k" style="margin-top:2px">كاش + كارت</div></div>' +
       '<div class="stat"><div class="k">عدد الأوردرات</div><div class="v">' + ss.length + '</div></div>' +
-      '<div class="stat"><div class="k">كاش</div><div class="v">' + money(cash) + '</div></div>' +
-      '<div class="stat"><div class="k">كارت</div><div class="v">' + money(card) + '</div></div>' +
-      '<div class="stat"><div class="k">المصروفات</div><div class="v" style="color:#b3261e">' + money(expTotal) + '</div></div>' +
-      '<div class="stat"><div class="k">الصافي في الدرج</div><div class="v">' + money(total - expTotal) + '</div></div>' +
+      '<div class="stat"><div class="k">مبيعات كاش</div><div class="v">' + money(cash) + '</div></div>' +
+      '<div class="stat"><div class="k">مبيعات كارت</div><div class="v">' + money(card) + '</div>' +
+        '<div class="k" style="margin-top:2px">مش بتدخل الدرج</div></div>' +
+      '<div class="stat"><div class="k">مصروفات كاش</div><div class="v" style="color:#b3261e">' + money(exCash) + '</div>' +
+        '<div class="k" style="margin-top:2px">خرجت من الدرج</div></div>' +
+      '<div class="stat"><div class="k">مصروفات كارت</div><div class="v" style="color:#b3261e">' + money(exCard) + '</div>' +
+        '<div class="k" style="margin-top:2px">دفعها من الحساب</div></div>' +
+      '<div class="stat" style="background:#0e1f1a;border-color:transparent"><div class="k" style="color:#a8c4ba">النقدية في الدرج</div>' +
+        '<div class="v" style="color:#fff">' + money(drawer) + ' <small style="color:#a8c4ba">' + cur + '</small></div>' +
+        '<div class="k" style="color:#a8c4ba;margin-top:2px">كاش دخل ناقص كاش خرج</div></div>' +
+      '<div class="stat"><div class="k">صافي الشفت بعد المصروفات</div><div class="v">' + money(net) + '</div>' +
+        '<div class="k" style="margin-top:2px">مبيعات ناقص مصروفات</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:16px;overflow:hidden">' +
       '<div class="row" style="padding:14px 16px;justify-content:space-between"><h3 style="font-size:16px">فواتير الشفت</h3>' +
@@ -1034,10 +1049,15 @@ function renderDay(view) {
       '<table class="tbl"><thead><tr><th>الوقت</th><th>رقم الفاتورة</th><th>الأصناف</th><th class="r">الإجمالي</th><th class="c">الدفع</th><th class="c">إيصال</th></tr></thead><tbody id="dayBody"></tbody></table>' +
     '</div>' +
     (S.closes.length ? '<div class="card" style="margin-top:16px;overflow:hidden"><div class="row" style="padding:14px 16px"><h3 style="font-size:16px">تقفيلات سابقة</h3></div>' +
-      '<table class="tbl"><thead><tr><th>اتقفل</th><th class="r">المبيعات</th><th class="c">فواتير</th><th class="r">كاش</th><th class="r">كارت</th><th class="r">مصروفات</th><th class="r">الصافي</th></tr></thead><tbody>' +
-      S.closes.slice().reverse().slice(0, 8).map(c => '<tr><td>' + fmtDate(c.closedAt) + ' ' + fmtTime(c.closedAt) + '</td>' +
-        '<td class="r"><b>' + money(c.total) + '</b></td><td class="c">' + c.count + '</td><td class="r">' + money(c.cash) + '</td>' +
-        '<td class="r">' + money(c.card) + '</td><td class="r">' + money(c.expenses) + '</td><td class="r"><b>' + money(c.net) + '</b></td></tr>').join('') +
+      '<table class="tbl"><thead><tr><th>اتقفل</th><th class="r">المبيعات</th><th class="c">فواتير</th><th class="r">كاش</th><th class="r">كارت</th><th class="r">مصروفات</th><th class="r">النقدية في الدرج</th><th class="r">الصافي</th></tr></thead><tbody>' +
+      S.closes.slice().reverse().slice(0, 8).map(c => {
+        const ce = c.cashExp != null ? c.cashExp : (c.expenses || 0);
+        const dr = c.drawer != null ? c.drawer : (c.cash - ce);
+        return '<tr><td>' + fmtDate(c.closedAt) + ' ' + fmtTime(c.closedAt) + '</td>' +
+          '<td class="r"><b>' + money(c.total) + '</b></td><td class="c">' + c.count + '</td><td class="r">' + money(c.cash) + '</td>' +
+          '<td class="r">' + money(c.card) + '</td><td class="r">' + money(c.expenses) + '</td>' +
+          '<td class="r"><b>' + money(dr) + '</b></td><td class="r">' + money(c.net) + '</td></tr>';
+      }).join('') +
       '</tbody></table></div>' : '');
 
   const body = $('#dayBody', view);
@@ -1057,46 +1077,58 @@ function renderDay(view) {
   $('#closeBtn', view).addEventListener('click', confirmClose);
 }
 
-function shiftReportHTML() {
+function shiftTotals() {
   const ss = shiftSales(), ex = shiftExpenses();
   const cash = sum(ss.filter(s => s.pay === 'cash'), s => s.total);
   const card = sum(ss.filter(s => s.pay === 'card'), s => s.total);
-  const expTotal = sum(ex, e => e.amount);
+  const exCash = expCash(ex), exCard = expCard(ex);
+  return { ss, cash, card, total: cash + card, exCash, exCard, expTotal: exCash + exCard, drawer: cash - exCash, net: cash + card - exCash - exCard };
+}
+
+function shiftReportHTML() {
+  const t = shiftTotals();
   const st = S.settings;
   const line = (k, v) => '<div class="rline"><span>' + k + '</span><span>' + v + '</span></div>';
   return '<div class="receipt" dir="rtl"><div class="rh"><b>' + esc(st.shop || '') + '</b><span>ملخص الشفت — ' + fmtDate(Date.now()) + ' ' + fmtTime(Date.now()) + '</span></div>' +
     '<div class="rsep"></div>' +
-    line('إجمالي المبيعات', money(cash + card) + ' ' + esc(st.cur)) +
-    line('عدد الأوردرات', ss.length) +
-    line('كاش', money(cash)) +
-    line('كارت', money(card)) +
-    line('مصروفات', money(expTotal)) +
+    line('إجمالي المبيعات', money(t.total) + ' ' + esc(st.cur)) +
+    line('عدد الأوردرات', t.ss.length) +
+    line('مبيعات كاش', money(t.cash)) +
+    line('مبيعات كارت', money(t.card)) +
     '<div class="rsep"></div>' +
-    '<div class="rtot"><span>الصافي</span><span>' + money(cash + card - expTotal) + '</span></div>' +
+    line('مصروفات كاش', money(t.exCash)) +
+    line('مصروفات كارت', money(t.exCard)) +
+    '<div class="rsep"></div>' +
+    '<div class="rtot"><span>النقدية في الدرج</span><span>' + money(t.drawer) + '</span></div>' +
+    '<div class="rline" style="font-size:11.5px;color:#555"><span>كاش دخل ناقص كاش خرج — الكارت مش في الدرج</span><span></span></div>' +
+    '<div class="rsep"></div>' +
+    line('صافي الشفت بعد المصروفات', money(t.net)) +
     '<div class="rf">توقيع الكاشير: ____________</div></div>';
 }
 
 function confirmClose() {
-  const ss = shiftSales(), ex = shiftExpenses();
-  const total = sum(ss, s => s.total), expTotal = sum(ex, e => e.amount);
+  const t = shiftTotals();
+  const cur = esc(S.settings.cur);
   openModal({
     title: 'تقفيل اليوم',
     body: '<div style="display:grid;gap:8px;font-size:14.5px;line-height:1.9">' +
-      '<div class="rline" style="display:flex;justify-content:space-between"><span>إجمالي المبيعات</span><b>' + money(total) + ' ' + esc(S.settings.cur) + '</b></div>' +
-      '<div class="rline" style="display:flex;justify-content:space-between"><span>عدد الفواتير</span><b>' + ss.length + '</b></div>' +
-      '<div class="rline" style="display:flex;justify-content:space-between"><span>المصروفات</span><b>' + money(expTotal) + '</b></div>' +
-      '<div class="rline" style="display:flex;justify-content:space-between;border-top:1px solid #e0e8e4;padding-top:8px"><span>الصافي</span><b>' + money(total - expTotal) + '</b></div>' +
-      '</div><p style="color:#7c8b86;font-size:13px;line-height:1.7;margin:14px 0 0">بعد التقفيل الشفت بيبدأ من جديد. الفواتير بتتحفظ في التقارير.</p>',
+      '<div style="display:flex;justify-content:space-between"><span>إجمالي المبيعات</span><b>' + money(t.total) + ' ' + cur + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between;color:#42544e"><span>منها كاش</span><span>' + money(t.cash) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;color:#42544e"><span>منها كارت</span><span>' + money(t.card) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between"><span>عدد الفواتير</span><b>' + t.ss.length + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between"><span>مصروفات كاش (من الدرج)</span><b style="color:#b3261e">' + money(t.exCash) + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between"><span>مصروفات كارت</span><b style="color:#b3261e">' + money(t.exCard) + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between;border-top:1px solid #e0e8e4;padding-top:10px;font-size:17px"><span><b>النقدية في الدرج</b></span><b>' + money(t.drawer) + ' ' + cur + '</b></div>' +
+      '<div style="display:flex;justify-content:space-between;color:#42544e"><span>صافي الشفت بعد المصروفات</span><span>' + money(t.net) + '</span></div>' +
+      '</div><p style="color:#7c8b86;font-size:13px;line-height:1.7;margin:14px 0 0">الدرج = كاش دخل ناقص كاش خرج. مبيعات الكارت مش موجودة في الدرج، وبعد التقفيل الشفت بيبدأ من جديد.</p>',
     foot: '<button class="btn" id="noClose">رجوع</button><button class="btn primary" id="yesClose">أيوه، اقفل</button>',
     onMount: ov => {
       $('#noClose', ov).addEventListener('click', closeModal);
       $('#yesClose', ov).addEventListener('click', () => {
-        const cash = sum(ss.filter(s => s.pay === 'cash'), s => s.total);
-        const card = sum(ss.filter(s => s.pay === 'card'), s => s.total);
         const rec = {
-          id: uid('c'), fromTs: shiftFrom() || (ss.length ? ss[0].ts : Date.now()), toTs: Date.now(),
-          closedAt: Date.now(), total: cash + card, count: ss.length, cash, card,
-          expenses: expTotal, net: cash + card - expTotal
+          id: uid('c'), fromTs: shiftFrom() || (t.ss.length ? t.ss[0].ts : Date.now()), toTs: Date.now(),
+          closedAt: Date.now(), total: t.total, count: t.ss.length, cash: t.cash, card: t.card,
+          cashExp: t.exCash, cardExp: t.exCard, expenses: t.expTotal, drawer: t.drawer, net: t.net
         };
         S.closes.push(rec); save(true); closeModal(); render(); toast('اليوم اتقفل — الشفت الجديد بدأ');
         setTimeout(() => printHTML(dayCloseHTML(rec)), 250);
@@ -1107,14 +1139,22 @@ function confirmClose() {
 
 function dayCloseHTML(c) {
   const st = S.settings;
+  const ce = c.cashExp != null ? c.cashExp : (c.expenses || 0);
+  const cc = c.cardExp != null ? c.cardExp : 0;
+  const dr = c.drawer != null ? c.drawer : (c.cash - ce);
   const line = (k, v) => '<div class="rline"><span>' + k + '</span><span>' + v + '</span></div>';
   return '<div class="receipt" dir="rtl"><div class="rh"><b>' + esc(st.shop || '') + '</b><span>إقفال يوم — ' + fmtDate(c.closedAt) + '</span><span>' + fmtTime(c.closedAt) + '</span></div>' +
     '<div class="rsep"></div>' +
     line('من', fmtTime(c.fromTs)) + line('إلى', fmtTime(c.toTs)) +
     '<div class="rsep"></div>' +
     line('إجمالي المبيعات', money(c.total) + ' ' + esc(st.cur)) + line('عدد الفواتير', c.count) +
-    line('كاش', money(c.cash)) + line('كارت', money(c.card)) + line('مصروفات', money(c.expenses)) +
-    '<div class="rsep"></div><div class="rtot"><span>الصافي</span><span>' + money(c.net) + '</span></div>' +
+    line('مبيعات كاش', money(c.cash)) + line('مبيعات كارت', money(c.card)) +
+    line('مصروفات كاش', money(ce)) + line('مصروفات كارت', money(cc)) +
+    '<div class="rsep"></div>' +
+    '<div class="rtot"><span>النقدية في الدرج</span><span>' + money(dr) + '</span></div>' +
+    '<div class="rline" style="font-size:11px;color:#555"><span>كاش دخل ناقص كاش خرج</span><span></span></div>' +
+    '<div class="rsep"></div>' +
+    line('صافي الشفت بعد المصروفات', money(c.net)) +
     '<div class="rf">توقيع الكاشير: ____________</div></div>';
 }
 
@@ -1125,34 +1165,42 @@ function renderExpenses(view) {
   const t0 = shiftFrom();
   const list = S.expenses.filter(e => e.ts > t0).slice().reverse();
   const total = sum(list, e => e.amount);
+  const exCash = expCash(list), exCard = expCard(list);
   view.innerHTML =
     '<div class="row" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px">' +
-      '<div><h2 class="page">المصروفات</h2><p class="sub">كل جنيه بيخرج من الدرج يتسجل هنا — عشان الصافي يبقى صح</p></div>' +
-      '<div class="stat" style="min-width:200px"><div class="k">مصروفات الشفت</div><div class="v" style="color:#b3261e">' + money(total) + '</div></div>' +
+      '<div><h2 class="page">المصروفات</h2><p class="sub">كل مبلغ خارج من المحل يتسجل هنا، وبتقول دفعتوه إزاي — عشان الدرج يبقى مظبوط</p></div>' +
+      '<div class="stat" style="min-width:220px"><div class="k">مصروفات الشفت</div><div class="v" style="color:#b3261e">' + money(total) + '</div>' +
+        '<div class="k" style="margin-top:2px">كاش ' + money(exCash) + ' · كارت ' + money(exCard) + '</div></div>' +
     '</div>' +
     '<div class="card" style="padding:16px;margin-top:14px">' +
-      '<div style="display:grid;grid-template-columns:140px 1fr 150px auto;gap:10px;align-items:end">' +
+      '<div style="display:grid;grid-template-columns:130px 1fr 140px 150px auto;gap:10px;align-items:end">' +
         '<div class="field"><label>المبلغ</label><input class="input num" id="eAmt" type="number" step="0.5" min="0" inputmode="decimal" placeholder="0"></div>' +
         '<div class="field"><label>البيان</label><input class="input" id="eNote" placeholder="مثال: بضاعة من المخزن"></div>' +
         '<div class="field"><label>النوع</label><select class="input" id="eCat">' + EXP_CATS.map(c => '<option>' + c + '</option>').join('') + '</select></div>' +
+        '<div class="field"><label>اتدفع إزاي</label><select class="input" id="ePay">' +
+          '<option value="cash">كاش (من الدرج)</option><option value="card">كارت / تحويل</option></select></div>' +
         '<button class="btn primary" id="eAdd" style="height:46px">تسجيل</button>' +
       '</div>' +
     '</div>' +
     '<div class="card" style="margin-top:16px;overflow:hidden"><table class="tbl"><thead><tr>' +
-      '<th>الوقت</th><th>البيان</th><th>النوع</th><th class="r">المبلغ</th><th class="c">حذف</th></tr></thead><tbody id="ebody"></tbody></table></div>';
+      '<th>الوقت</th><th>البيان</th><th>النوع</th><th class="c">اتدفع</th><th class="r">المبلغ</th><th class="c">حذف</th></tr></thead><tbody id="ebody"></tbody></table></div>';
 
   const body = $('#ebody', view);
   body.innerHTML = list.length ? list.map(e =>
     '<tr><td>' + fmtTime(e.ts) + '</td><td>' + esc(e.note || '—') + '</td><td><span class="pill muted">' + esc(e.cat) + '</span></td>' +
+    '<td class="c"><span class="pill ' + (e.pay === 'card' ? 'card' : 'cash') + '">' + (e.pay === 'card' ? 'كارت' : 'كاش') + '</span></td>' +
     '<td class="r"><b>' + money(e.amount) + '</b></td>' +
     '<td class="c"><button class="iconbtn del" data-delexp="' + e.id + '">' + IC.trash + '</button></td></tr>'
-  ).join('') : '<tr><td colspan="5"><div class="empty">مفيش مصروفات مسجلة في الشفت ده</div></td></tr>';
+  ).join('') : '<tr><td colspan="6"><div class="empty">مفيش مصروفات مسجلة في الشفت ده</div></td></tr>';
 
   const add = () => {
     const amt = parseFloat($('#eAmt', view).value);
     const note = $('#eNote', view).value.trim();
     if (!(amt > 0)) { toast('اكتب مبلغ أكبر من صفر'); $('#eAmt', view).focus(); return; }
-    S.expenses.push({ id: uid('e'), ts: Date.now(), amount: Math.round(amt * 100) / 100, note, cat: $('#eCat', view).value });
+    S.expenses.push({
+      id: uid('e'), ts: Date.now(), amount: Math.round(amt * 100) / 100, note,
+      cat: $('#eCat', view).value, pay: $('#ePay', view).value
+    });
     save(true); render(); toast('المصروف اتسجل');
   };
   $('#eAdd', view).addEventListener('click', add);
@@ -1199,7 +1247,7 @@ function renderReports(view) {
       '<div class="stat brand"><div class="k">مبيعات 7 أيام</div><div class="v">' + money(t7) + ' <small>' + esc(S.settings.cur) + '</small></div></div>' +
       '<div class="stat"><div class="k">فواتير</div><div class="v">' + c7 + '</div></div>' +
       '<div class="stat"><div class="k">مصروفات</div><div class="v" style="color:#b3261e">' + money(e7) + '</div></div>' +
-      '<div class="stat"><div class="k">صافي 7 أيام</div><div class="v">' + money(t7 - e7) + '</div></div>' +
+      '<div class="stat"><div class="k">الصافي بعد المصروفات (7 أيام)</div><div class="v">' + money(t7 - e7) + '</div></div>' +
     '</div>' +
     '<div class="card" style="margin-top:16px;padding:16px 18px">' +
       '<h3 style="font-size:16px;margin-bottom:10px">المبيعات يوم بيوم</h3>' +
