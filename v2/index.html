@@ -656,7 +656,8 @@ function applyStock(pid, delta, kind, note) {
 
 /* ---------------- حسابات الدرج والآجل ---------------- */
 function custOf(id) { return (S.customers || []).find(c => c.id === id); }
-function custBilled(id) { return sum(S.sales.filter(s => s.customerId === id && s.pay === 'credit'), s => s.total); }
+function custCreditReturns(id) { return sum((S.returns || []).filter(r => r.customerId === id && r.method === 'credit'), r => r.amount); }
+function custBilled(id) { return Math.round((sum(S.sales.filter(s => s.customerId === id && s.pay === 'credit'), s => s.total) - custCreditReturns(id)) * 100) / 100; }
 function custPaid(id) { return sum((S.payins || []).filter(p => p.customerId === id), p => p.amount); }
 function custBalance(id) { return Math.round((custBilled(id) - custPaid(id)) * 100) / 100; }
 function supOwed(id) {
@@ -1865,6 +1866,7 @@ function custLedger(id) {
   const rows = [];
   S.sales.filter(s => s.customerId === id && s.pay === 'credit').forEach(s => rows.push({ ts: s.ts, kind: 'فاتورة', no: s.no, amount: s.total, sign: 1, note: s.items.map(i => i.name).slice(0, 2).join('، ') }));
   S.payins.filter(p => p.customerId === id).forEach(p => rows.push({ ts: p.ts, kind: 'دفعة', no: '', amount: p.amount, sign: -1, note: p.method === 'card' ? 'كارت' : 'كاش' }));
+  (S.returns || []).filter(r => r.customerId === id && r.method === 'credit').forEach(r => rows.push({ ts: r.ts, kind: 'مرتجع', no: r.no, amount: r.amount, sign: -1, note: 'خصم من الحساب' }));
   rows.sort((a, b) => a.ts - b.ts);
   let run = 0;
   rows.forEach(r => { run = Math.round((run + r.sign * r.amount) * 100) / 100; r.balance = run; });
@@ -1960,8 +1962,12 @@ function openReturn(saleId) {
     body: '<div style="display:grid;gap:12px">' +
       '<table class="tbl"><thead><tr><th>الصنف</th><th class="c">اتبيع</th><th class="r">السعر</th><th class="c">يرجع كام</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
-        '<div class="field"><label>أرجع الفلوس إزاي</label><select class="input" id="rMethod">' +
-          '<option value="cash">كاش (من الدرج)</option><option value="card">كارت / تحويل</option></select></div>' +
+        '<div class="field"><label>أرجع الفلوس إزاي</label>' +
+          (sale.pay === 'credit'
+            ? '<div class="input" style="display:flex;align-items:center;background:#f4f7f5;font-size:13.5px">خصم من حساب العميل — مفيش كاش خارج من الدرج</div>' +
+              '<input type="hidden" id="rMethod" value="credit">'
+            : '<select class="input" id="rMethod"><option value="cash">كاش (من الدرج)</option><option value="card">كارت / تحويل</option></select>') +
+        '</div>' +
         '<div class="field"><label>إجمالي المرتجع</label><div class="input num" id="rTotal" style="display:flex;align-items:center;background:#f4f7f5">0</div></div>' +
       '</div>' +
       '<p style="margin:0;color:#7c8b86;font-size:12.5px;line-height:1.7">الكمية بترجع للمخزن تاني، والمبلغ بيتخصم من مبيعات اليوم.</p></div>',
@@ -1988,10 +1994,11 @@ function openReturn(saleId) {
         const amount = Math.round(items.reduce((a, i) => a + i.price * i.qty, 0) * 100) / 100;
         const method = $('#rMethod', ov).value;
         S.returns.push({ id: uid('r'), ts: Date.now(), saleId: sale.id, no: sale.no, items, amount, method,
+          customerId: (sale.pay === 'credit' ? (sale.customerId || null) : null),
           by: (typeof currentUser === 'function' && currentUser()) ? currentUser().name : '' });
         items.forEach(it => applyStock(it.pid, it.qty, 'مرتجع', 'فاتورة #' + sale.no));
         save(true); closeModal(); render();
-        toast('المرتجع اتسجل — ' + money(amount) + ' ' + (method === 'cash' ? 'كاش من الدرج' : 'كارت'));
+        toast('المرتجع اتسجل — ' + money(amount) + ' ' + (method === 'cash' ? 'كاش من الدرج' : (method === 'card' ? 'كارت' : 'خصم من حساب العميل')));
       });
     }
   });
