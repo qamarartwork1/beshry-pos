@@ -1,0 +1,24 @@
+{
+  "name": "بشري كاشير — نقطة بيع ومخزن",
+  "short_name": "بشري كاشير",
+  "description": "كاشير ومخزن وتقفيل لمحلات بشري ماركت — بيشتغل بدون إنترنت",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "fullscreen"],
+  "orientation": "landscape",
+  "background_color": "#F8F7F2",
+  "theme_color": "#061B29",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "الكاشير", "url": "./index.html", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "المخزون", "url": "./index.html#stock" }
+  ]
+}
