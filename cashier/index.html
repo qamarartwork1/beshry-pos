@@ -890,7 +890,7 @@ var CP={"€":128,"پ":129,"‚":130,"ƒ":131,"„":132,"…":133,"†":134,"‡
    ========================================================== */
 window.App = (function () {
   var A = {};
-  A.VERSION = '3.9.0';
+  A.VERSION = '3.9.1';
   A.BUILD = '2026-12-26';
   /* مقاسات لزق الباركود المتاحة + أقصى عرض طباعة فعلي على Xprinter XP-246B */
   /* قياس عرض نص حقيقي بالمليمتر — عشان خطوط اللزقة تدخل في المساحة المتاحة */
@@ -1161,6 +1161,10 @@ window.App = (function () {
   };
 
   /* ---------------- hash للـ PIN ---------------- */
+  /* الكود بقى من ٤ لـ٨ أرقام في كل مكان */
+  A.PIN_MIN = 4;
+  A.PIN_MAX = 8;
+  A.pinOk = function (v) { return /^\d{4,8}$/.test(String(v == null ? '' : v).trim()); };
   A.hashPin = function (pin) {
     var enc = new TextEncoder().encode('bsh:' + pin);
     return crypto.subtle.digest('SHA-256', enc).then(function (b) {
@@ -1924,6 +1928,19 @@ window.App = (function () {
           function paint() {
             A.els('#ppdots i', w).forEach(function (d, i) { d.classList.toggle('on', i < pin.length); });
           }
+          /* لو الكود ٤ أرقام بيدخل لوحده؛ لو أطول بيكمّل لحد ✓ أو Enter */
+          function tryAuto() {
+            var cands = S.staff.filter(function (s) { return s.active !== false; });
+            var cand = pin;
+            Promise.all(cands.map(function (s) {
+              return A.hashPin(cand).then(function (h) { return { s: s, ok: h === s.pinHash }; });
+            })).then(function (list) {
+              if (pin !== cand) return;
+              var hit = list.find(function (x) { return x.ok; });
+              var okRole = !needRole || (hit && (hit.s.role === 'admin' || hit.s.role === 'supervisor'));
+              if (hit && okRole) { close(); res(true); }
+            });
+          }
           function submit() {
             var cands = S.staff.filter(function (s) { return s.active !== false; });
             Promise.all(cands.map(function (s) {
@@ -1936,7 +1953,7 @@ window.App = (function () {
             });
           }
           w.addEventListener('keydown', function (e) {
-            if (e.key >= '0' && e.key <= '9') { if (pin.length < 8) pin += e.key; paint(); }
+            if (e.key >= '0' && e.key <= '9') { if (pin.length < 8) pin += e.key; paint(); if (pin.length === 4) setTimeout(function () { tryAuto(); }, 140); }
             else if (e.key === 'Backspace') { pin = pin.slice(0, -1); paint(); }
             else if (e.key === 'Enter') { submit(); }
           });
@@ -6426,7 +6443,7 @@ window.POS = (function () {
         '<div class="hint">بيدخل بكوده من بوابة «دخول مشرف الجرد» على شاشة الدخول. بيشوف المنتجات والمخزون والملصقات بس — ممنوع عليه البيع والخزنة والتقارير المالية والإعدادات.</div>' +
         '<div class="formgrid" style="margin-top:10px">' +
           '<div class="field"><label>اسم مشرف الجرد</label><input class="inp" id="kpName" value="' + A.esc((A.keeperRec() || {}).name || '') + '"></div>' +
-          '<div class="field"><label>الكود (٤ أرقام)</label><input class="inp num" id="kpPin" inputmode="numeric" placeholder="' + (A.keeperRec() && A.keeperRec().pinHash ? 'محفوظ — اكتب كود جديد لتغييره' : 'اكتب ٤ أرقام') + '"></div>' +
+          '<div class="field"><label>الكود (٤–٨ أرقام)</label><input class="inp num" id="kpPin" inputmode="numeric" maxlength="8" placeholder="' + (A.keeperRec() && A.keeperRec().pinHash ? 'محفوظ — اكتب كود جديد لتغييره' : 'اكتب ٤ أرقام') + '"></div>' +
           '<div class="field"><label>&nbsp;</label><button class="btn primary" id="kpSave">حفظ مشرف الجرد</button></div>' +
           (A.keeperRec() ? '<div class="field"><label>&nbsp;</label><button class="btn danger" id="kpDel">إلغاء الحساب</button></div>' : '') +
         '</div></div>' +
@@ -6501,7 +6518,7 @@ window.POS = (function () {
       (function () {
         var ss = A.shiftStaff();
         return '<div class="card" style="margin-top:14px"><h3>ورديات الكاشير</h3>' +
-          '<div class="hint" style="margin-bottom:10px">ورديتين ١٢ ساعة. الاسم بيظهر في الفاتورة والتقفيل كده: <b>اسم + وردية</b>. الرقم ٤ أرقام بالظبط، ومختلف بين الورديتين، ومش رقم المدير.</div>' +
+          '<div class="hint" style="margin-bottom:10px">ورديتين ١٢ ساعة. الاسم بيظهر في الفاتورة والتقفيل كده: <b>اسم + وردية</b>. الرقم من ٤ لـ٨ أرقام، ومختلف بين الورديتين، ومش رقم المدير.</div>' +
           '<div class="grid2">' + ss.map(function (s) {
             return '<div style="border:1px solid var(--line);border-radius:12px;padding:10px">' +
               '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b>وردية ' + s.label + '</b>' +
@@ -6509,7 +6526,7 @@ window.POS = (function () {
                 '<span class="small muted">' + A.shiftWindow(s.startHour) + '</span></div>' +
               '<div class="formgrid">' +
                 '<div class="field"><label>اسم الكاشير</label><input class="inp" data-sh="' + s.key + '" data-f="name" value="' + A.esc(s.name) + '" placeholder="مثلاً: محمد"></div>' +
-                '<div class="field"><label>رقم سري (٤ أرقام)</label><input class="inp num" data-sh="' + s.key + '" data-f="pin" inputmode="numeric" maxlength="4" placeholder="فاضي = من غير تغيير"></div>' +
+                '<div class="field"><label>رقم سري (٤–٨ أرقام)</label><input class="inp num" data-sh="' + s.key + '" data-f="pin" inputmode="numeric" maxlength="8" placeholder="فاضي = من غير تغيير"></div>' +
                 '<div class="field"><label>بداية الوردية</label><input class="inp" type="time" data-sh="' + s.key + '" data-f="start" value="' + (s.startHour < 10 ? '0' : '') + s.startHour + ':00"></div>' +
               '</div></div>';
           }).join('') + '</div>' +
@@ -6538,7 +6555,7 @@ window.POS = (function () {
       var pin = (A.el('#kpPin', el).value || '').trim();
       if (!nm) { A.toast('اكتب اسم مشرف الجرد', 'bad'); return; }
       var rec = A.keeperRec() || { id: A.uid('st'), role: 'stockkeeper', active: true, outlets: [], updatedAt: Date.now() };
-      if (pin && !/^\d{4}$/.test(pin)) { A.toast('الكود لازم ٤ أرقام بالظبط', 'bad'); return; }
+      if (pin && !A.pinOk(pin)) { A.toast('الكود لازم من ٤ لـ٨ أرقام', 'bad'); return; }
       var done = function () {
         rec.name = nm;
         if (pin) {
@@ -6552,7 +6569,7 @@ window.POS = (function () {
           });
           return;
         }
-        if (!rec.pinHash) { A.toast('اكتب كود ٤ أرقام للمشرف', 'bad'); return; }
+        if (!rec.pinHash) { A.toast('اكتب كود من ٤ لـ٨ أرقام للمشرف', 'bad'); return; }
         A.save('staff', rec).then(function () { A.toast('اتحفظ الاسم', 'ok', 3000); R.settings(); });
       };
       /* الكود مايتكررش مع المدير ولا مع وردية */
@@ -6587,8 +6604,8 @@ window.POS = (function () {
           startHour: tEl.value ? Number(tEl.value.split(':')[0]) : s.startHour
         };
       });
-      var bad = vals.filter(function (v) { return v.pin && !/^[0-9]{4}$/.test(v.pin); });
-      if (bad.length) { A.toast('الرقم السري لازم ٤ أرقام بالظبط', 'bad', 5000); return; }
+      var bad = vals.filter(function (v) { return v.pin && !A.pinOk(v.pin); });
+      if (bad.length) { A.toast('الرقم السري لازم من ٤ لـ٨ أرقام', 'bad', 5000); return; }
       Promise.all(vals.map(function (v) { return v.pin ? A.hashPin(v.pin) : Promise.resolve(v.s.pinHash); })).then(function (hashes) {
         var adminHash = '';
         A.S.staff.forEach(function (x) {
@@ -6884,6 +6901,7 @@ window.POS = (function () {
           var pin = w.querySelector('#sfPin').value.trim();
           if (!name) { A.toast('اكتب الاسم', 'bad'); return; }
           if (!s && !pin) { A.toast('لازم كود دخول', 'bad'); return; }
+          if (pin && !A.pinOk(pin)) { A.toast('كود الدخول لازم من ٤ لـ٨ أرقام', 'bad'); return; }
           var outlets = A.els('[data-so]', w).filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.so; });
           var rec = s || { id: A.uid('st'), active: true, updatedAt: Date.now() };
           rec.name = name; rec.role = w.querySelector('#sfRole').value; rec.outlets = outlets; rec.updatedAt = Date.now();
@@ -7828,6 +7846,8 @@ window.POS = (function () {
           '<button data-k="c">C</button><button data-k="0">0</button><button data-k="ok" class="ok">✓</button>' +
         '</div>' +
         '<div class="small" id="lgMsg" style="color:#b3261e;height:18px;margin-top:8px"></div>' +
+        '<div class="small muted" id="lgHint" style="margin-top:2px">٤ أرقام بتدخل لوحدها — لو كودك أطول كمّل واضغط ✓</div>' +
+        '<div id="lgForgotWrap" style="display:none;margin-top:10px"><button class="btn ghost sm" id="lgForgot" style="font-size:13px">نسيت كود الإدارة؟</button></div>' +
       '</div>' +
       '<div class="makerfoot" style="margin-top:12px">' + CREDIT + '</div>');
     var doorsEl = g.querySelector('#lgDoors');
@@ -7895,23 +7915,104 @@ window.POS = (function () {
       pin = '';
       g.querySelector('#lgPick').style.display = 'none';
       g.querySelector('#lgPin').style.display = 'block';
+      /* «نسيت كود الإدارة» بيظهر لحساب الإدارة بس — مش في وضع الكاشير */
+      var fw = g.querySelector('#lgForgotWrap');
+      if (fw) fw.style.display = (door === 'admin' && (picked.role === 'admin' || picked.role === 'supervisor')) ? 'block' : 'none';
       paint();
       g.focus();
     };
-    function paint() { A.els('#lgDots i', g).forEach(function (d, i) { d.classList.toggle('on', i < pin.length); }); }
+    /* إعادة تعيين كود الإدارة من شاشة الدخول — الكود بس، مفيش أي بيانات بتتمسح */
+    function showForgot() {
+      if (door !== 'admin' || !picked) return;
+      if (g.querySelector('#lgForgotForm')) return;
+      var pinBox = g.querySelector('#lgPin');
+      var parts = ['#lgWho', '#lgDots', '#lgPad', '#lgMsg', '#lgHint', '#lgForgotWrap'].map(function (sel) { return g.querySelector(sel); });
+      parts.forEach(function (el) { if (el) el.style.display = 'none'; });
+      resetting = true;
+      pin = '';
+      var f = document.createElement('div');
+      f.id = 'lgForgotForm';
+      f.innerHTML =
+        '<div class="hint gold" style="text-align:right;margin-bottom:10px">هيتم تغيير كود <b>' + A.esc(picked.name) + '</b> بس.<br>مفيش أي أصناف أو فواتير أو إعدادات هتتمسح.</div>' +
+        '<div class="field"><label>الكود الجديد (٤–٨ أرقام)</label><input class="inp num" id="rfPin1" inputmode="numeric" maxlength="8" autocomplete="off" style="text-align:center;font-size:20px;letter-spacing:6px"></div>' +
+        '<div class="field" style="margin-top:10px"><label>اكتبه تاني</label><input class="inp num" id="rfPin2" inputmode="numeric" maxlength="8" autocomplete="off" style="text-align:center;font-size:20px;letter-spacing:6px"></div>' +
+        '<div class="small" id="rfMsg" style="color:#b3261e;height:18px;margin-top:6px"></div>' +
+        '<div class="btnrow" style="display:flex;gap:8px;margin-top:6px">' +
+          '<button class="btn primary" id="rfSave" style="flex:1">حفظ الكود الجديد</button>' +
+          '<button class="btn ghost" id="rfBack">رجوع</button></div>';
+      pinBox.appendChild(f);
+      var i1 = f.querySelector('#rfPin1'), i2 = f.querySelector('#rfPin2'), msg = f.querySelector('#rfMsg');
+      setTimeout(function () { try { i1.focus(); } catch (e) { } }, 60);
+      function back() {
+        resetting = false;
+        var ff = g.querySelector('#lgForgotForm'); if (ff) ff.remove();
+        parts.forEach(function (el) { if (el) el.style.display = ''; });
+        var fw = g.querySelector('#lgForgotWrap'); if (fw) fw.style.display = 'block';
+        pin = ''; paint(); g.focus();
+      }
+      f.querySelector('#rfBack').onclick = back;
+      f.querySelector('#rfSave').onclick = function () {
+        var a = (i1.value || '').trim(), b2 = (i2.value || '').trim();
+        if (!A.pinOk(a)) { msg.textContent = 'الكود لازم من ٤ لـ٨ أرقام'; return; }
+        if (a !== b2) { msg.textContent = 'الكودين مش زي بعض'; return; }
+        var rec = A.S.staff.filter(function (x) { return x.id === picked.id; })[0];
+        if (!rec) { msg.textContent = 'الحساب مش موجود'; return; }
+        A.hashPin(a).then(function (h) { rec.pinHash = h; rec.updatedAt = Date.now(); return A.save('staff', rec); }).then(function () {
+          picked.pinHash = rec.pinHash;
+          try { A.logAction('تغيير كود الإدارة من شاشة الدخول', rec.name, '', 'بدون مسح بيانات'); } catch (e) { }
+          back();
+          var m = g.querySelector('#lgMsg'); if (m) m.textContent = '';
+          A.toast('اتغيّر كود ' + rec.name + ' — ادخل بالكود الجديد', 'ok', 5000);
+        });
+      };
+      [i1, i2].forEach(function (el) {
+        el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); f.querySelector('#rfSave').click(); } });
+      });
+    }
+    var forgotBtn = g.querySelector('#lgForgot');
+    if (forgotBtn) forgotBtn.onclick = showForgot;
+    var resetting = false;
+    function paint() {
+      var box = g.querySelector('#lgDots');
+      if (box) {
+        var n = Math.max(4, pin.length);
+        if (box.childElementCount !== n) {
+          var html = '';
+          for (var i = 0; i < n; i++) html += '<i></i>';
+          box.innerHTML = html;
+        }
+        A.els('#lgDots i', g).forEach(function (d, i) { d.classList.toggle('on', i < pin.length); });
+      }
+    }
     g.querySelector('#lgPad').onclick = function (e) {
       var b = e.target.closest('[data-k]'); if (!b) return;
+      if (resetting) return;
       var k = b.dataset.k;
-      if (k === 'c') { pin = ''; paint(); return; }
-      if (k === 'ok') { submit(); return; }
+      if (k === 'c') { pin = ''; if (idleT) { clearTimeout(idleT); idleT = null; } paint(); g.querySelector('#lgMsg').textContent = ''; return; }
+      if (k === 'ok') { submit(false); return; }
       if (pin.length < 8) pin += k;
       paint();
-      if (pin.length === 4) setTimeout(submit, 120);
+      afterDigit();
     };
-    function submit() {
+    /* كود ٤ أرقام بيدخل لوحده؛ ولو غلط بيقول «كود غلط» بعد وقفة قصيرة؛ والكود الأطول بيكمّل عادي */
+    var idleT = null;
+    function afterDigit() {
+      if (idleT) { clearTimeout(idleT); idleT = null; }
+      if (pin.length === 4) setTimeout(function () { submit(true); }, 140);
+      idleT = setTimeout(function () {
+        idleT = null;
+        if (!picked || !pin || A.S.session) return;
+        submit(false);
+      }, 1000);
+    }
+    /* silent = فحص صامت: لو الكود مش ٤ أرقام بيكمّل كتابة عادي */
+    function submit(silent) {
       if (!picked || !pin) return;
       A.hashPin(pin).then(function (h) {
-        if (h !== picked.pinHash) { pin = ''; paint(); g.querySelector('#lgMsg').textContent = 'كود غلط'; return; }
+        if (h !== picked.pinHash) {
+          if (silent) return;
+          pin = ''; paint(); g.querySelector('#lgMsg').textContent = 'كود غلط'; return;
+        }
         var outlets = picked.outlets || [];
         if (picked.role !== 'admin' && outlets.length && outlets.indexOf(A.S.settings.deviceOutlet) < 0) {
           pin = ''; paint(); g.querySelector('#lgMsg').textContent = 'الحساب ده مش مسموح على المنفذ ده'; return;
@@ -7920,10 +8021,10 @@ window.POS = (function () {
       });
     }
     function onKey(e) {
-      if (!picked || document.getElementById('gate').hidden) return;
-      if (e.key >= '0' && e.key <= '9') { if (pin.length < 8) pin += e.key; paint(); if (pin.length === 4) setTimeout(submit, 120); return; }
+      if (resetting || !picked || document.getElementById('gate').hidden) return;
+      if (e.key >= '0' && e.key <= '9') { if (pin.length < 8) pin += e.key; paint(); afterDigit(); return; }
       if (e.key === 'Backspace') { pin = pin.slice(0, -1); paint(); }
-      if (e.key === 'Enter') submit();
+      if (e.key === 'Enter') submit(false);
     }
     document.addEventListener('keydown', onKey);
     g._onKey = onKey;
