@@ -950,7 +950,7 @@ var CP={"€":128,"پ":129,"‚":130,"ƒ":131,"„":132,"…":133,"†":134,"‡
    ========================================================== */
 window.App = (function () {
   var A = {};
-  A.VERSION = '3.9.26';
+  A.VERSION = '3.9.27';
   A.BUILD = '2027-01-01';
   /* مقاسات لزق الباركود المتاحة + أقصى عرض طباعة فعلي على Xprinter XP-246B */
   /* قياس عرض نص حقيقي بالمليمتر — عشان خطوط اللزقة تدخل في المساحة المتاحة */
@@ -2648,8 +2648,9 @@ window.POS = (function () {
                   (Number(c.price) ? '<b class="plus">+' + A.money(c.price) + '</b>' : '') + '</button>';
               }).join('') + '</div></div>';
           }).join('') +
-          '<div class="field" style="margin-top:4px"><label>ملاحظة على السطر (اختياري)</label>' +
-            '<input class="inp" id="optNote" autocomplete="off" placeholder="مثال: سخّن زيادة · بدون بصل"></div>' +
+          '<div style="margin-top:2px"><button type="button" class="btn sm ghost" id="optNoteBtn">+ ملاحظة على السطر</button>' +
+            '<div id="optNoteWrap" style="display:none;margin-top:6px">' +
+              '<input class="inp" id="optNote" autocomplete="off" placeholder="مثال: سخّن زيادة · بدون بصل"></div></div>' +
           '<div class="crow total"><span>سعر الصنف</span><b id="optTotal">' + A.money(base) + '</b></div>' +
         '</div>',
       foot: '<button class="btn gold lg" data-ok style="flex:1">أضف للسلة</button><button class="btn ghost" data-close>إلغاء</button>',
@@ -2687,13 +2688,19 @@ window.POS = (function () {
           paintTotal();
         };
         var noteEl = w.querySelector('#optNote');
+        var noteBtn = w.querySelector('#optNoteBtn');
+        var noteWrap = w.querySelector('#optNoteWrap');
+        if (noteBtn) noteBtn.onclick = function () {
+          noteWrap.style.display = 'block';
+          noteBtn.style.display = 'none';
+          setTimeout(function () { noteEl.focus(); }, 30);
+        };
         w.querySelector('[data-ok]').onclick = function () {
           var miss = groups.filter(function (g) { return g.req && !(sel[g.id] || []).length; });
           if (miss.length) { A.toast('اختار ' + (miss[0].name || 'المجموعة الإلزامية'), 'bad'); return; }
           close();
           cb(chosen(), (noteEl && noteEl.value || '').trim());
         };
-        setTimeout(function () { if (noteEl) noteEl.focus(); }, 40);
       }
     });
   };
@@ -6463,14 +6470,15 @@ window.POS = (function () {
   };
 
   /* ===== ٣.٩.٢٦: محرّر اختيارات الصنف (مجموعات + اختيارات + زيادة سعر) ===== */
-  Inv.optsEditorHTML = function (groups) {
+  Inv._optAdv = false;
+  Inv.optsEditorHTML = function (groups, adv) {
     if (!groups.length) return '<div class="hint" style="margin:0">مفيش اختيارات. اضغط «+ مجموعة» لو الصنف بيتسأل فيه حجم أو سكر أو إضافات.</div>';
     return groups.map(function (g, gi) {
       return '<div class="optedit" data-g="' + gi + '">' +
         '<div class="optrow2">' +
           '<input class="inp" data-gname="' + gi + '" value="' + A.esc(g.name || '') + '" placeholder="اسم المجموعة (مثال: الحجم)">' +
-          '<label class="small" style="white-space:nowrap"><input type="checkbox" data-greq="' + gi + '"' + (g.req ? ' checked' : '') + '> إلزامي</label>' +
-          '<label class="small" style="white-space:nowrap"><input type="checkbox" data-gmulti="' + gi + '"' + (g.multi ? ' checked' : '') + '> متعدد</label>' +
+          (adv ? '<label class="small" style="white-space:nowrap"><input type="checkbox" data-greq="' + gi + '"' + (g.req ? ' checked' : '') + '> إلزامي</label>' : '') +
+          (adv ? '<label class="small" style="white-space:nowrap"><input type="checkbox" data-gmulti="' + gi + '"' + (g.multi ? ' checked' : '') + '> متعدد</label>' : '') +
           '<button type="button" class="btn sm ghost" data-gdel="' + gi + '">حذف</button>' +
         '</div>' +
         (g.choices || []).map(function (c, ci) {
@@ -6500,7 +6508,7 @@ window.POS = (function () {
         var g = state[+inp.dataset.cprice]; if (g && g.choices && g.choices[+inp.dataset.c]) g.choices[+inp.dataset.c].price = inp.value.trim() ? A.P(inp.value) : 0;
       });
     }
-    function paint() { box.innerHTML = Inv.optsEditorHTML(state); }
+    function paint() { box.innerHTML = Inv.optsEditorHTML(state, !!Inv._optAdv); }
     function newId(pfx) { return pfx + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
     box.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -6518,6 +6526,8 @@ window.POS = (function () {
         paint(); return;
       }
     };
+    var advBox = w.querySelector('#epOptAdv');
+    if (advBox) advBox.onchange = function () { readBack(); Inv._optAdv = !!advBox.checked; paint(); };
     var addBtn = w.querySelector('#epOptAdd');
     if (addBtn) addBtn.onclick = function () {
       readBack();
@@ -6564,7 +6574,12 @@ window.POS = (function () {
       '<div class="field full" style="grid-column:1/-1"><label>اختيارات الصنف (الحجم / السكر / الإضافات)</label>' +
         '<div class="small muted" style="margin-bottom:6px">كل مجموعة فيها اختيارات، والاختيار ممكن يزوّد سعر. المجموعة «الإلزامي» لازم الكاشير يختار منها قبل ما يضيف الصنف للسلة.</div>' +
         '<div id="epOpts"></div>' +
-        '<div class="btnrow" style="margin-top:8px"><button type="button" class="btn sm" id="epOptAdd">+ مجموعة</button></div></div>' +
+        '<div class="btnrow" style="margin-top:8px;align-items:center">' +
+          '<button type="button" class="btn sm" id="epOptAdd">+ مجموعة</button>' +
+          '<label class="small muted" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">' +
+            '<input type="checkbox" id="epOptAdv"' + (Inv._optAdv ? ' checked' : '') + '> متقدم (إلزامي / متعدد)' +
+          '</label>' +
+        '</div></div>' +
 
       /* ---------- المتقدم: مقفول افتراضيًا ---------- */
       '<div class="field full" style="grid-column:1/-1"><details id="epAdv"' + (advOpen ? ' open' : '') + '>' +
@@ -8536,9 +8551,12 @@ window.POS = (function () {
             '<option value="58"' + (st.paperWidth == 58 ? ' selected' : '') + '>58 مم — موديل تاني (محتوى ٥٠ مم)</option></select></div>' +
           '<div class="field"><label><input type="checkbox" data-s="printLogo" ' + (st.printLogo !== false ? 'checked' : '') + '> طبع لوجو بشري</label></div>' +
           '<div class="field"><label><input type="checkbox" data-s="autoPrint" ' + (st.autoPrint !== false ? 'checked' : '') + '> طباعة تلقائية بعد كل بيعة</label></div>' +
-          '<div class="field"><label><input type="checkbox" data-s="servicePrint" ' + (st.servicePrint !== false ? 'checked' : '') + '> بون خدمة تلقائي للباريستا بعد البيع</label></div>' +
-          '<div class="field"><label>قسم الخدمة (اللي بيطبع بون خدمة)</label><input class="inp" data-s="serviceCat" value="' + A.esc(st.serviceCat || A.SERVICE_CAT_DEFAULT) + '">' +
-            '<div class="small muted">لازم يكون نفس اسم القسم بالحرف زي ما هو مكتوب في الأصناف</div></div>' +
+          '<div class="field full" style="grid-column:1/-1"><details><summary style="cursor:pointer;font-weight:700;padding:4px 0">متقدم — بون الخدمة وقسمه</summary>' +
+            '<div class="formgrid" style="margin-top:8px">' +
+              '<div class="field"><label><input type="checkbox" data-s="servicePrint" ' + (st.servicePrint !== false ? 'checked' : '') + '> بون خدمة تلقائي للباريستا بعد البيع</label></div>' +
+              '<div class="field"><label>قسم الخدمة (اللي بيطبع بون خدمة)</label><input class="inp" data-s="serviceCat" value="' + A.esc(st.serviceCat || A.SERVICE_CAT_DEFAULT) + '">' +
+                '<div class="small muted">لازم يكون نفس اسم القسم بالحرف زي ما هو مكتوب في الأصناف</div></div>' +
+            '</div></details></div>' +
           '<div class="field"><label>مقاس لزقة الباركود (XP-246B)</label><select class="inp" id="stLabelSize">' +
             A.LABEL_SIZES.map(function (z) {
               var sel = (z[0] === (st.labelW||40) && z[1] === (st.labelH||30));
