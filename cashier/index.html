@@ -460,6 +460,8 @@ table.tbl td{padding:11px 10px}
       <button data-nav="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span>المنتجات</span></button>
       <div id="railMore" style="display:none">
       <button data-nav="cleanup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span>تحديد ومسح أصناف</span></button>
+      <button data-nav="count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h4M7 17h4"/><path d="M15 9l1.5 1.5L19 8"/></svg><span>جرد المخزن</span></button>
+      <button data-nav="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h13l3 3v13H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>دفتر حركة المخزون</span></button>
       <button data-nav="labels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h4v4H3zM9 6h4v4H9zM15 6h4v4h-4zM3 14h4v4H3zM9 14h4v4H9z"/></svg><span>الملصقات</span></button>
       <button data-nav="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M9 15l2 2 4-4"/></svg><span>الوردية</span></button>
       <button data-nav="closing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18"/><path d="M5 8h14"/><path d="M7 21h10"/><circle cx="12" cy="12" r="3"/></svg><span>تقفيل الوردية</span></button>
@@ -484,6 +486,8 @@ table.tbl td{padding:11px 10px}
       <section class="screen on" id="screen-pos"></section>
       <section class="screen" id="screen-stock"></section>
       <section class="screen" id="screen-products"></section>
+      <section class="screen" id="screen-count"></section>
+      <section class="screen" id="screen-ledger"></section>
       <section class="screen" id="screen-cleanup"></section>
       <section class="screen" id="screen-labels"></section>
       <section class="screen" id="screen-shift"></section>
@@ -987,7 +991,7 @@ var CP={"€":128,"پ":129,"‚":130,"ƒ":131,"„":132,"…":133,"†":134,"‡
    ========================================================== */
 window.App = (function () {
   var A = {};
-  A.VERSION = '3.9.30';
+  A.VERSION = '3.9.31';
   A.BUILD = '2027-01-02';
   /* مقاسات لزق الباركود المتاحة + أقصى عرض طباعة فعلي على Xprinter XP-246B */
   /* قياس عرض نص حقيقي بالمليمتر — عشان خطوط اللزقة تدخل في المساحة المتاحة */
@@ -1181,7 +1185,7 @@ window.App = (function () {
   A.RAIL_GROUPS = [
     { t: 'الشغل اليومي', ids: ['shift', 'returns', 'invoices', 'expenses', 'customers'] },
     { t: 'التقارير', ids: ['reports', 'daily', 'perf', 'closing'] },
-    { t: 'المخزن', ids: ['labels', 'cleanup', 'purchases', 'outlets'] }
+    { t: 'المخزن', ids: ['count', 'ledger', 'labels', 'cleanup', 'purchases', 'outlets'] }
   ];
   A.buildRailMenu = function () {
     var box = document.getElementById('railMenu');
@@ -4282,7 +4286,7 @@ window.POS = (function () {
       '<div class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:nowrap">' +
         '<input class="inp" id="stQ" placeholder="امسح الباركود أو اكتب اسم الصنف" value="' + A.esc(Inv._stockQ || '') + '" style="font-size:17px;padding:12px 14px;flex:1;min-width:180px">' +
         '<button class="btn ' + (mode === 'out' ? 'bad' : '') + '" id="stOut" style="font-size:14px;padding:9px 12px;white-space:nowrap">نفد <b>' + outCount + '</b></button>' +
-        '<button class="btn ' + (mode === 'low' ? 'gold' : '') + '" id="stLow" style="font-size:14px;padding:9px 12px;white-space:nowrap">قليل <b>' + lowCount + '</b></button>' +
+        '<button class="btn ' + (mode === 'low' ? 'gold' : '') + '" id="stLow" style="font-size:14px;padding:9px 12px;white-space:nowrap">تحت الحد <b>' + lowCount + '</b></button>' +
         '<button class="btn ' + (mode === 'in' ? 'primary' : '') + '" id="stIn2" style="font-size:14px;padding:9px 12px;white-space:nowrap">فيه مخزون <b>' + (rows.length - outCount) + '</b></button>' +
         '<div style="text-align:left;white-space:nowrap;padding-inline-start:6px"><div class="small muted">قيمة المخزون ' + (hasCost ? '(تكلفة / بيع)' : '(بسعر البيع)') + '</div><div style="font-size:16px;font-weight:800">' + (hasCost ? A.money(totalValue) + ' <span class="muted">/</span> ' : '') + A.money(totalSale) + '</div></div>' +
       '</div>' +
@@ -4339,7 +4343,7 @@ window.POS = (function () {
     A.el('#stOut', el).onclick = function () { Inv._stockMode = (Inv._stockMode === 'out' ? '' : 'out'); Inv.stock(); };
     A.el('#stLow', el).onclick = function () { Inv._stockMode = (Inv._stockMode === 'low' ? '' : 'low'); Inv.stock(); };
     A.el('#stIn2', el).onclick = function () { Inv._stockMode = (Inv._stockMode === 'in' ? '' : 'in'); Inv.stock(); };
-    A.el('#stStocktake', el).onclick = function () { Inv.stocktake(oid); };
+    A.el('#stStocktake', el).onclick = function () { Inv.count(oid); };
     A.el('#stScanTake', el).onclick = function () { Inv.scanStocktake(); };
     A.el('#stOrder', el).onclick = function () { Inv.orderList(); };
     A.el('#stExpiry', el).onclick = function () { Inv.expiry(); };
@@ -7854,8 +7858,507 @@ window.POS = (function () {
   A.screens = A.screens || {};
   A.screens.stock = function () { Inv.stock(); };
   A.screens.products = function () { Inv.products(); };
+  /* ٣.٩.٣١: جرد محترف + دفتر حركة المخزون */
+  A.screens.count = function () { Inv.count(); };
+  A.screens.ledger = function () { Inv.ledger(); };
   A.screens.cleanup = function () { Inv.cleanup(); };
   A.screens.labels = function () { Inv.labels(); };
+
+  /* ================= ٣.٩.٣١: دفتر حركة المخزون ================= */
+  Inv.KIND = { sale: 'بيعة', return: 'مرتجع', purchase: 'شراء', stocktake: 'جرد', adjust: 'تسوية',
+    damage: 'تالف', expiry: 'منتهي', transfer: 'تحويل', transfer_in: 'تحويل داخل', transfer_out: 'تحويل خارج' };
+  Inv.kindLabel = function (k) { return Inv.KIND[k] || k || '—'; };
+  Inv.staffName = function (id) {
+    var st = A.S.staff.find(function (x) { return x.id === id; });
+    return st ? st.name : (id || '—');
+  };
+  Inv.moveRef = function (m) {
+    if (!m) return '';
+    var x;
+    if (m.kind === 'sale' || m.kind === 'return') { x = A.S.sales.find(function (r) { return r.id === m.refId; }); return x ? x.no : ''; }
+    if (m.kind === 'stocktake') { x = A.S.stocktakes.find(function (r) { return r.id === m.refId; }); return x ? ('جرد ' + A.fmtDate(x.startedAt || x.ts)) : 'جرد'; }
+    if (m.kind === 'purchase') { x = A.S.purchases.find(function (r) { return r.id === m.refId; }); return x ? (x.no || '') : ''; }
+    if (/^transfer/.test(m.kind)) { x = A.S.transfers.find(function (r) { return r.id === m.refId; }); return x ? (x.no || '') : ''; }
+    return m.refId || '';
+  };
+  /* كل حركة مع الرصيد قبل وبعد — محسوب لكل صنف على حدة بالترتيب الزمني */
+  Inv.ledgerRows = function (oid, pid, kind, from, to) {
+    var byPid = {};
+    A.S.moves.forEach(function (m) {
+      if (oid && m.outletId !== oid) return;
+      (byPid[m.pid] = byPid[m.pid] || []).push(m);
+    });
+    var rows = [];
+    Object.keys(byPid).forEach(function (id) {
+      var list = byPid[id].sort(function (a, b) { return (a.ts - b.ts) || String(a.id).localeCompare(String(b.id)); });
+      var bal = 0;
+      list.forEach(function (m) {
+        var before = bal;
+        bal = Math.round((bal + (Number(m.qty) || 0)) * 1000) / 1000;
+        rows.push({ m: m, pid: id, before: before, after: bal });
+      });
+    });
+    return rows.filter(function (r) {
+      if (pid && r.pid !== pid) return false;
+      if (kind && r.m.kind !== kind) return false;
+      if (from && r.m.ts < from) return false;
+      if (to && r.m.ts >= to) return false;
+      return true;
+    }).sort(function (a, b) { return (b.m.ts - a.m.ts); });
+  };
+  Inv.ledger = function (pidArg) {
+    var el = document.getElementById('screen-ledger');
+    if (!el) return;
+    if (pidArg) { Inv._lgPid = pidArg; Inv._lgQ = ''; }
+    var oid = Inv._lgOutlet || A.currentOutlet();
+    Inv._lgOutlet = oid;
+    var days = Inv._lgDays == null ? 7 : Inv._lgDays;
+    var from = days ? (A.startOfDay(Date.now()) - (days - 1) * 86400000) : 0;
+    var kind = Inv._lgKind || '';
+    var q = (Inv._lgQ || '').trim().toLowerCase();
+    var pid = Inv._lgPid || '';
+    var rows = Inv.ledgerRows(oid, pid, kind, from, 0);
+    if (q) {
+      rows = rows.filter(function (r) {
+        var p = A.product(r.pid) || {};
+        return String(p.name || '').toLowerCase().indexOf(q) >= 0 || String(p.barcode || '').indexOf(q) >= 0;
+      });
+    }
+    var inQty = 0, outQty = 0;
+    rows.forEach(function (r) { var qq = Number(r.m.qty) || 0; if (qq > 0) inQty += qq; else outQty += -qq; });
+    var lim = Inv._lgLimit || 200;
+    var kinds = ['sale', 'return', 'purchase', 'stocktake', 'adjust', 'damage', 'transfer_in', 'transfer_out'];
+    el.innerHTML =
+      '<div class="pagehead"><h1>دفتر حركة المخزون</h1><span class="sub">كل زيادة ونقص بأسبابها — للعرض والطباعة بس، مش للتعديل</span><div class="grow"></div>' +
+        '<button class="btn primary" id="lgPrint">طباعة الدفتر</button>' +
+        '<button class="btn" data-menu="lgMenu" style="padding:10px 13px">⋮</button>' +
+        '<div class="menu" id="lgMenu">' +
+          '<button id="lgGoCount">افتح جرد المخزن</button>' +
+          '<button id="lgGoStock">رصيد المخزون</button>' +
+          '<button id="lgClear">إلغاء الفلاتر</button>' +
+        '</div></div>' +
+      '<div class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">' +
+        '<input class="inp" id="lgQ" placeholder="اكتب اسم الصنف أو الباركود" value="' + A.esc(Inv._lgQ || '') + '" style="font-size:16px;padding:11px 13px;flex:1;min-width:200px">' +
+        '<select class="inp" id="lgOutlet" style="max-width:190px">' +
+          A.S.outlets.filter(function (o) { return o.type === 'outlet' || o.id === 'main'; }).map(function (o) {
+            return '<option value="' + o.id + '"' + (o.id === oid ? ' selected' : '') + '>' + A.esc(o.name) + '</option>';
+          }).join('') + '</select>' +
+        '<select class="inp" id="lgKind" style="max-width:190px"><option value="">كل الأسباب</option>' +
+          kinds.map(function (k) { return '<option value="' + k + '"' + (kind === k ? ' selected' : '') + '>' + Inv.kindLabel(k) + '</option>'; }).join('') + '</select>' +
+        '<div class="seg" id="lgSeg">' + [1, 7, 30, 0].map(function (d) {
+          return '<button data-d="' + d + '" class="' + (days === d ? 'on' : '') + '">' + (d === 1 ? 'اليوم' : (d === 0 ? 'الكل' : d + ' أيام')) + '</button>';
+        }).join('') + '</div>' +
+      '</div>' +
+      '<div class="grid4" style="margin-bottom:12px">' +
+        '<div class="kpi"><div class="k">عدد الحركات</div><div class="v">' + A.num(rows.length) + '</div></div>' +
+        '<div class="kpi ok"><div class="k">داخل (زيادة)</div><div class="v">' + A.num(Math.round(inQty * 100) / 100) + '</div></div>' +
+        '<div class="kpi bad"><div class="k">خارج (نقص)</div><div class="v">' + A.num(Math.round(outQty * 100) / 100) + '</div></div>' +
+        '<div class="kpi gold"><div class="k">الصافي</div><div class="v">' + A.num(Math.round((inQty - outQty) * 100) / 100) + '</div></div>' +
+      '</div>' +
+      '<div class="card" style="padding:4px 0 0"><div class="scroll" style="max-height:calc(100vh - 330px)">' +
+        '<table class="tbl"><thead><tr><th>التاريخ والوقت</th><th>الصنف</th><th class="num">الحركة</th><th>السبب</th>' +
+        '<th class="num">الرصيد قبل</th><th class="num">الرصيد بعد</th><th>المرجع</th><th>اللي عملها</th></tr></thead><tbody>' +
+        (rows.length ? rows.slice(0, lim).map(function (r) {
+          var p = A.product(r.pid) || { name: (r.pid || '') };
+          var qq = Number(r.m.qty) || 0;
+          return '<tr><td class="small">' + A.fmtDT(r.m.ts) + '</td>' +
+            '<td class="name">' + A.esc(p.name || '') + '</td>' +
+            '<td class="num" style="font-weight:800;color:' + (qq > 0 ? '#1c7a4b' : '#b3261e') + '"><span dir="ltr">' + (qq > 0 ? '+' : '') + A.num(qq) + '</span></td>' +
+            '<td class="small">' + A.esc(Inv.kindLabel(r.m.kind)) + '</td>' +
+            '<td class="num small"><span dir="ltr">' + A.num(r.before) + '</span></td>' +
+            '<td class="num small" style="font-weight:700"><span dir="ltr">' + A.num(r.after) + '</span></td>' +
+            '<td class="small mono">' + A.esc(Inv.moveRef(r.m)) + '</td>' +
+            '<td class="small">' + A.esc(Inv.staffName(r.m.by)) + '</td></tr>';
+        }).join('') : '<tr><td colspan="8" class="empty">مفيش حركات في الفترة دي</td></tr>') +
+        '</tbody></table>' +
+        (rows.length > lim ? '<div style="text-align:center;padding:10px"><button class="btn sm" id="lgMore">عرض ' + Math.min(300, rows.length - lim) + ' حركة كمان</button></div>' : '') +
+      '</div></div>';
+
+    var qEl = A.el('#lgQ', el);
+    var t = null;
+    qEl.oninput = function () {
+      var v = this.value;
+      if (t) clearTimeout(t);
+      t = setTimeout(function () {
+        t = null; Inv._lgQ = v; Inv._lgPid = ''; Inv._lgLimit = 200;
+        Inv.ledger();
+        var again = document.getElementById('lgQ');
+        if (again) { again.focus(); try { again.setSelectionRange(v.length, v.length); } catch (e) { } }
+      }, 180);
+    };
+    A.el('#lgOutlet', el).onchange = function () { Inv._lgOutlet = this.value; Inv._lgLimit = 200; Inv.ledger(); };
+    A.el('#lgKind', el).onchange = function () { Inv._lgKind = this.value; Inv._lgLimit = 200; Inv.ledger(); };
+    A.el('#lgSeg', el).onclick = function (e) {
+      var b = e.target.closest('[data-d]'); if (!b) return;
+      Inv._lgDays = +b.dataset.d; Inv._lgLimit = 200; Inv.ledger();
+    };
+    var more = A.el('#lgMore', el);
+    if (more) more.onclick = function () { Inv._lgLimit = lim + 300; Inv.ledger(); };
+    A.el('#lgPrint', el).onclick = function () { Inv.ledgerPrint(rows, oid, days); };
+    A.el('#lgGoCount', el).onclick = function () { A.nav('count'); };
+    A.el('#lgGoStock', el).onclick = function () { A.nav('stock'); };
+    A.el('#lgClear', el).onclick = function () {
+      Inv._lgQ = ''; Inv._lgPid = ''; Inv._lgKind = ''; Inv._lgDays = 30; Inv._lgLimit = 200; Inv.ledger();
+    };
+  };
+  Inv.ledgerPrint = function (rows, oid, days) {
+    var cur = A.S.settings.cur;
+    var body = rows.slice(0, 400).map(function (r) {
+      var p = A.product(r.pid) || {};
+      var qq = Number(r.m.qty) || 0;
+      return '<tr><td>' + A.fmtDT(r.m.ts) + '</td><td>' + A.esc(p.name || '') + '</td>' +
+        '<td class="num">' + (qq > 0 ? '+' : '') + A.num(qq) + '</td><td>' + A.esc(Inv.kindLabel(r.m.kind)) + '</td>' +
+        '<td class="num">' + A.num(r.before) + '</td><td class="num">' + A.num(r.after) + '</td>' +
+        '<td>' + A.esc(Inv.moveRef(r.m)) + '</td><td>' + A.esc(Inv.staffName(r.m.by)) + '</td></tr>';
+    }).join('');
+    A.printHTML('<div class="a4" dir="rtl"><h2 style="text-align:center">دفتر حركة المخزون — ' + A.esc(A.S.settings.shopName) + '</h2>' +
+      '<div style="text-align:center;font-size:12px">' + A.esc(A.outlet(oid).name) + ' · ' + (days ? ('آخر ' + days + ' يوم') : 'كل الفترات') + ' · ' + A.fmtDT(Date.now()) + '</div>' +
+      '<table class="tbl" style="margin-top:10px"><thead><tr><th>التاريخ</th><th>الصنف</th><th class="num">الحركة</th><th>السبب</th><th class="num">قبل</th><th class="num">بعد</th><th>المرجع</th><th>بواسطة</th></tr></thead><tbody>' +
+      (body || '<tr><td colspan="8">مفيش حركات</td></tr>') + '</tbody></table>' +
+      '<div style="margin-top:8px;font-size:11px">عدد الحركات: ' + A.num(rows.length) + ' · ' + A.esc(cur) + '</div></div>', A.pageA4CSS);
+  };
+
+  /* ================= ٣.٩.٣١: جرد بجلسات ================= */
+  Inv.countSessions = function (oid) {
+    return (A.S.stocktakes || []).filter(function (x) { return !oid || x.outletId === oid; })
+      .slice().sort(function (a, b) { return ((b.startedAt || b.ts || 0) - (a.startedAt || a.ts || 0)); });
+  };
+  Inv.countOpen = function (oid) {
+    return Inv.countSessions(oid).filter(function (x) { return x.status === 'open'; })[0] || null;
+  };
+  Inv.countStart = function (oid, blind) {
+    var now = Date.now();
+    var ses = { id: A.uid('st'), status: 'open', blind: !!blind, outletId: oid, startedAt: now, ts: now,
+      by: A.S.session.staffId, byName: A.S.session.name, lines: [], updatedAt: now };
+    return A.save('stocktakes', ses).then(function () {
+      Inv._cstep = 'count'; Inv._cntQ = '';
+      Inv.count(oid);
+      A.toast('جلسة جرد فتحت — ابدأ العدّ', 'ok', 2600);
+    });
+  };
+  Inv.countLines = function (ses) {
+    var m = {};
+    (ses.lines || []).forEach(function (l) { if (l && l.pid) m[l.pid] = l; });
+    return m;
+  };
+  Inv.countSave = function (ses, now) {
+    ses.updatedAt = Date.now();
+    if (now) return A.save('stocktakes', ses);
+    clearTimeout(Inv._cntTimer);
+    Inv._cntTimer = setTimeout(function () { A.save('stocktakes', ses); }, 700);
+  };
+  Inv.count = function (oidArg) {
+    var el = document.getElementById('screen-count');
+    if (!el) return;
+    var oid = oidArg || Inv._cntOutlet || A.currentOutlet();
+    Inv._cntOutlet = oid;
+    var ses = Inv.countOpen(oid);
+    var hist = Inv.countSessions(oid).filter(function (x) { return x.status !== 'open'; });
+    var outlets = A.S.outlets.filter(function (o) { return o.type === 'outlet' || o.id === 'main'; });
+    var head = '<div class="pagehead"><h1>جرد المخزن — ' + A.esc(A.outlet(oid).name) + '</h1><div class="grow"></div>' +
+      '<select class="inp" id="cntOutlet" style="max-width:210px">' + outlets.map(function (o) {
+        return '<option value="' + o.id + '"' + (o.id === oid ? ' selected' : '') + '>' + A.esc(o.name) + '</option>';
+      }).join('') + '</select></div>';
+
+    if (!ses) {
+      el.innerHTML = head +
+        '<div class="card" style="margin-bottom:14px"><h3>جلسة جرد جديدة</h3>' +
+          '<div class="hint" style="margin-bottom:10px">الجلسة تفضل مفتوحة لحد ما تعتمدها. العدّ بيتحفظ أول بأول، وتقدر تسيب الشاشة وترجع تكمّل في أي وقت.</div>' +
+          '<label class="small" style="display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:14px"><input type="checkbox" id="cntBlind" checked> عدّ أعمى — الرصيد المتوقع يفضل مخفي لحد ما تخلص العدّ</label>' +
+          '<button class="btn primary lg" id="cntNew">ابدأ جرد جديد</button></div>' +
+        '<div class="card"><h3>جلسات جرد قديمة</h3>' + Inv.countHistHTML(hist) + '</div>';
+    } else if ((Inv._cstep || 'count') === 'diff') {
+      el.innerHTML = head + Inv.countDiffHTML(ses);
+    } else {
+      el.innerHTML = head + Inv.countCountHTML(ses);
+    }
+
+    A.el('#cntOutlet', el).onchange = function () { Inv._cstep = 'count'; Inv._cntQ = ''; Inv.count(this.value); };
+    var nw = A.el('#cntNew', el);
+    if (nw) nw.onclick = function () { Inv.countStart(oid, !!(A.el('#cntBlind', el) || {}).checked); };
+    if (ses && (Inv._cstep || 'count') === 'diff') Inv.wireCountDiff(ses);
+    else if (ses) Inv.wireCountCount(ses);
+    else Inv.wireCountHist(hist);
+  };
+  Inv.countHistHTML = function (hist) {
+    if (!hist.length) return '<div class="empty">مفيش جلسات جرد قديمة</div>';
+    return '<div class="scroll" style="max-height:44vh"><table class="tbl"><thead><tr><th>التاريخ</th><th>المنفذ</th><th class="num">اتعدّ</th><th class="num">فروق</th><th class="num">قيمة الفرق</th><th>الحالة</th><th></th></tr></thead><tbody>' +
+      hist.map(function (x) {
+        var lines = x.lines || [];
+        var counted = lines.filter(function (l) { return l.counted != null; }).length;
+        var diffs = lines.filter(function (l) { return Math.abs(Number(l.diff) || 0) > 0.0005; });
+        var val = diffs.reduce(function (a, l) { var p = A.product(l.pid) || {}; return a + (Number(l.diff) || 0) * (p.cost || 0); }, 0);
+        var cancelled = x.status === 'cancelled';
+        return '<tr><td class="small">' + A.fmtDT(x.closedAt || x.startedAt || x.ts) + '</td>' +
+          '<td class="small">' + A.esc(A.outlet(x.outletId).name) + '</td>' +
+          '<td class="num">' + A.num(counted) + '</td><td class="num">' + A.num(diffs.length) + '</td>' +
+          '<td class="num"><span dir="ltr">' + (val > 0 ? '+' : '') + A.money(val) + '</span></td>' +
+          '<td>' + (cancelled ? '<span class="tag">ملغاة</span>' : '<span class="tag ok">معتمدة</span>') + '</td>' +
+          '<td style="white-space:nowrap"><button class="btn sm ghost" data-cview="' + x.id + '">عرض</button>' +
+          '<button class="btn sm ghost" data-cprint="' + x.id + '">طباعة</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  };
+  Inv.countCountHTML = function (ses) {
+    var oid = ses.outletId;
+    var stock = A.stockMap(oid);
+    var lines = Inv.countLines(ses);
+    var counted = Object.keys(lines).filter(function (k) { return lines[k].counted != null; }).length;
+    var total = A.visibleProducts().length;
+    return '<div class="card" style="margin-bottom:12px">' +
+        '<div class="split" style="align-items:center;flex-wrap:wrap;gap:10px">' +
+          '<div><b style="font-size:16px">جلسة مفتوحة</b><div class="small muted">بدأت ' + A.fmtDT(ses.startedAt || ses.ts) + ' · ' + A.esc(ses.byName || '') +
+            (ses.blind ? ' · عدّ أعمى' : '') + '</div></div>' +
+          '<div style="flex:1"></div>' +
+          '<div class="small muted" id="cntProg">' + A.num(counted) + ' من ' + A.num(total) + ' اتعدّ</div>' +
+          '<button class="btn primary" id="cntDone">خلصت العدّ — شوف الفروق</button>' +
+          '<button class="btn ghost" id="cntCancel">إلغاء الجلسة</button>' +
+        '</div></div>' +
+      '<div class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">' +
+        '<input class="inp" id="cntQ" placeholder="امسح الباركود أو اكتب اسم الصنف — والضغط على Enter بيعدّ واحد" style="font-size:16px;padding:11px 13px;flex:1;min-width:240px">' +
+        '<button class="btn" id="cntFill">املأ الكل بالرصيد</button>' +
+        '<span class="small muted">' + (ses.blind ? 'الرصيد المتوقع مخفي (عدّ أعمى)' : 'الرصيد المتوقع ظاهر') + '</span>' +
+      '</div>' +
+      '<div class="card" style="padding:4px 0 0"><div class="scroll" style="max-height:calc(100vh - 380px)">' +
+        '<table class="tbl"><thead><tr><th>الصنف</th><th class="num">' + (ses.blind ? 'العدّ' : 'الرصيد') + '</th><th class="num">اللي عدّيته</th><th class="num">الفرق</th></tr></thead>' +
+        '<tbody id="cntBody"></tbody></table></div></div>';
+  };
+  Inv.wireCountCount = function (ses) {
+    var oid = ses.outletId;
+    var stock = A.stockMap(oid);
+    var lines = Inv.countLines(ses);
+    var el = document.getElementById('screen-count');
+    var body = document.getElementById('cntBody');
+    var q = (Inv._cntQ || '').trim().toLowerCase();
+    var lim = 300;
+    function products() {
+      return A.visibleProducts().filter(function (p) {
+        if (!q) return true;
+        return String(p.name || '').toLowerCase().indexOf(q) >= 0 || String(p.barcode || '').indexOf(q) >= 0;
+      });
+    }
+    function paint() {
+      var list = products().slice(0, lim);
+      body.innerHTML = list.map(function (p) {
+        var sys = stock[p.id] || 0;
+        var l = lines[p.id];
+        var c = l && l.counted != null ? l.counted : null;
+        var d = c == null ? null : Math.round((c - sys) * 1000) / 1000;
+        return '<tr data-row="' + p.id + '"><td class="name">' + A.esc(p.name) + '<div class="small muted mono">' + A.esc(p.barcode || '') + '</div></td>' +
+          '<td class="num">' + (ses.blind ? '<span class="muted">•••</span>' : A.num(sys)) + '</td>' +
+          '<td class="num"><input class="inp num" data-cc="' + p.id + '" value="' + (c == null ? '' : c) + '" inputmode="decimal" placeholder="—" style="width:96px;padding:7px"></td>' +
+          '<td class="num" data-diff="' + p.id + '" style="font-weight:700;color:' + (d == null ? '#6b7f8a' : (d > 0 ? '#1c7a4b' : (d < 0 ? '#b3261e' : '#6b7f8a'))) + '">' +
+            '<span dir="ltr">' + (d == null ? '—' : ((d > 0 ? '+' : '') + A.num(d))) + '</span></td></tr>';
+      }).join('') || '<tr><td colspan="4" class="empty">مفيش صنف بالاسم ده</td></tr>';
+      A.els('[data-cc]', body).forEach(function (inp) {
+        inp.oninput = function () {
+          var pid = inp.dataset.cc;
+          var v = inp.value.trim();
+          var p = A.product(pid);
+          var sys = stock[pid] || 0;
+          if (v === '') { delete lines[pid]; }
+          else {
+            var n = A.numIn(v);
+            if (n === null || n < 0) { return; }
+            lines[pid] = { pid: pid, name: p ? p.name : '', counted: n, system: sys, diff: Math.round((n - sys) * 1000) / 1000 };
+          }
+          ses.lines = Object.keys(lines).map(function (k) { return lines[k]; });
+          Inv.countSave(ses);
+          var cell = body.querySelector('[data-diff="' + pid + '"]');
+          var l = lines[pid];
+          var d = l ? Math.round((l.counted - sys) * 1000) / 1000 : null;
+          if (cell) {
+            cell.textContent = d == null ? '—' : ((d > 0 ? '+' : '') + A.num(d));
+            cell.style.color = d == null ? '#6b7f8a' : (d > 0 ? '#1c7a4b' : (d < 0 ? '#b3261e' : '#6b7f8a'));
+          }
+          var prog = document.getElementById('cntProg');
+          if (prog) prog.textContent = A.num(Object.keys(lines).filter(function (k) { return lines[k].counted != null; }).length) + ' من ' + A.num(A.visibleProducts().length) + ' اتعدّ';
+        };
+      });
+    }
+    paint();
+    var qEl = document.getElementById('cntQ');
+    var tmr = null;
+    qEl.oninput = function () {
+      var v = this.value;
+      if (tmr) clearTimeout(tmr);
+      tmr = setTimeout(function () { tmr = null; Inv._cntQ = v; q = v.trim().toLowerCase(); paint(); }, 160);
+    };
+    qEl.onkeydown = function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      var v = this.value.trim();
+      if (!v) return;
+      var rr = A.resolveCode(v);
+      var p = (rr && rr.kind === 'product' ? rr.product : null) || A.byBarcode(v) || A.byQCode(v) ||
+        A.visibleProducts().find(function (x) { return String(x.name || '').indexOf(v) >= 0; });
+      if (!p) { A.toast('مفيش صنف بالكود أو الاسم ده', 'bad'); return; }
+      var sys = stock[p.id] || 0;
+      var cur = lines[p.id] && lines[p.id].counted != null ? lines[p.id].counted : 0;
+      lines[p.id] = { pid: p.id, name: p.name, counted: Math.round((cur + 1) * 1000) / 1000, system: sys, diff: Math.round((cur + 1 - sys) * 1000) / 1000 };
+      ses.lines = Object.keys(lines).map(function (k) { return lines[k]; });
+      Inv.countSave(ses);
+      Inv._cntQ = ''; q = '';
+      this.value = '';
+      paint();
+      A.toast('اتعدّ: ' + p.name + ' = ' + A.num(lines[p.id].counted), 'ok', 1600);
+      this.focus();
+    };
+    var fill = document.getElementById('cntFill');
+    if (fill) fill.onclick = function () {
+      A.confirm('املأ الكل بالرصيد', 'كل الأصناف اللي لسه ما اتعدّتش هتاخد رصيدها الحالي (يعني مفيش فرق فيها). تعدّل بعدها اللي تلاقيه مختلف.', 'املأ').then(function (ok) {
+        if (!ok) return;
+        A.visibleProducts().forEach(function (p) {
+          if (lines[p.id] && lines[p.id].counted != null) return;
+          var sys = stock[p.id] || 0;
+          lines[p.id] = { pid: p.id, name: p.name, counted: sys, system: sys, diff: 0 };
+        });
+        ses.lines = Object.keys(lines).map(function (k) { return lines[k]; });
+        Inv.countSave(ses, true).then(function () { Inv.count(oid); });
+      });
+    };
+    document.getElementById('cntDone').onclick = function () {
+      var any = Object.keys(lines).filter(function (k) { return lines[k].counted != null; });
+      if (!any.length) { A.toast('لسه ما عدّتش أي صنف', 'bad'); return; }
+      ses.lines = Object.keys(lines).map(function (k) { return lines[k]; });
+      Inv.countSave(ses, true).then(function () { Inv._cstep = 'diff'; Inv.count(oid); });
+    };
+    document.getElementById('cntCancel').onclick = function () {
+      A.confirm('إلغاء جلسة الجرد', 'الجلسة هتتقفل من غير أي تسوية، والعدّ اللي عملته هيتشال. الرصيد مش هيتغير.', 'إلغاء الجلسة', true).then(function (ok) {
+        if (!ok) return;
+        ses.status = 'cancelled'; ses.closedAt = Date.now(); ses.updatedAt = Date.now();
+        A.save('stocktakes', ses).then(function () {
+          Inv._cstep = 'count';
+          Inv.count(oid);
+          A.toast('الجلسة اتلغت — الرصيد زي ما هو', 'gold', 3000);
+        });
+      });
+    };
+  };
+  Inv.countDiffHTML = function (ses) {
+    var oid = ses.outletId;
+    var lines = (ses.lines || []).filter(function (l) { return l && l.counted != null; });
+    var rows = lines.map(function (l) {
+      var p = A.product(l.pid) || {};
+      var sys = A.stockOf(oid, l.pid);
+      var d = Math.round((Number(l.counted) - sys) * 1000) / 1000;
+      return { l: l, p: p, sys: sys, counted: Number(l.counted), diff: d, val: Math.round(d * (p.cost || 0)) };
+    });
+    var diffs = rows.filter(function (r) { return Math.abs(r.diff) > 0.0005; });
+    var plus = diffs.filter(function (r) { return r.diff > 0; });
+    var minus = diffs.filter(function (r) { return r.diff < 0; });
+    var plusVal = plus.reduce(function (a, r) { return a + Math.abs(r.val); }, 0);
+    var minusVal = minus.reduce(function (a, r) { return a + Math.abs(r.val); }, 0);
+    Inv._cntDiffRows = rows;
+    return '<div class="grid4" style="margin-bottom:12px">' +
+        '<div class="kpi"><div class="k">أصناف اتعدّت</div><div class="v">' + A.num(rows.length) + '</div></div>' +
+        '<div class="kpi ok"><div class="k">زيادة (فرق موجب)</div><div class="v">' + A.num(plus.length) + ' <small dir="ltr">+' + A.money(plusVal) + '</small></div></div>' +
+        '<div class="kpi bad"><div class="k">نقص (فرق سالب)</div><div class="v">' + A.num(minus.length) + ' <small dir="ltr">-' + A.money(minusVal) + '</small></div></div>' +
+        '<div class="kpi gold"><div class="k">صافي قيمة الفرق</div><div class="v"><span dir="ltr">' + A.money(plusVal - minusVal) + '</span> <small>' + A.S.settings.cur + '</small></div></div>' +
+      '</div>' +
+      '<div class="card" style="padding:4px 0 0"><div class="split" style="padding:10px 16px 6px"><h3 style="margin:0">فروق الجرد</h3><div style="flex:1"></div>' +
+        '<button class="btn primary" id="cntApprove">اعتماد الجرد وتسوية الرصيد</button>' +
+        '<button class="btn" id="cntBack">رجوع للعدّ</button>' +
+        '<button class="btn ghost" id="cntCancel2">إلغاء الجلسة</button></div>' +
+        '<div class="scroll" style="max-height:calc(100vh - 380px)"><table class="tbl"><thead><tr><th>الصنف</th><th class="num">الرصيد</th><th class="num">العدّ</th><th class="num">الفرق</th><th class="num">قيمة الفرق</th></tr></thead><tbody>' +
+        (diffs.length ? diffs.map(function (r) {
+          return '<tr><td class="name">' + A.esc(r.p.name || '') + '</td><td class="num">' + A.num(r.sys) + '</td><td class="num">' + A.num(r.counted) + '</td>' +
+            '<td class="num" style="font-weight:800;color:' + (r.diff > 0 ? '#1c7a4b' : '#b3261e') + '"><span dir="ltr">' + (r.diff > 0 ? '+' : '') + A.num(r.diff) + '</span></td>' +
+            '<td class="num"><span dir="ltr">' + (r.val > 0 ? '+' : '') + A.money(r.val) + '</span></td></tr>';
+        }).join('') : '<tr><td colspan="5" class="empty">مفيش فروق — كل اللي اتعدّ مطابق للرصيد</td></tr>') +
+        '</tbody></table></div></div>';
+  };
+  Inv.wireCountDiff = function (ses) {
+    var oid = ses.outletId;
+    var ap = document.getElementById('cntApprove');
+    if (ap) ap.onclick = function () { Inv.countApprove(ses); };
+    var bk = document.getElementById('cntBack');
+    if (bk) bk.onclick = function () { Inv._cstep = 'count'; Inv.count(oid); };
+    var cn = document.getElementById('cntCancel2');
+    if (cn) cn.onclick = function () {
+      A.confirm('إلغاء جلسة الجرد', 'الجلسة هتتقفل من غير أي تسوية. الرصيد مش هيتغير.', 'إلغاء الجلسة', true).then(function (ok) {
+        if (!ok) return;
+        ses.status = 'cancelled'; ses.closedAt = Date.now(); ses.updatedAt = Date.now();
+        A.save('stocktakes', ses).then(function () { Inv._cstep = 'count'; Inv.count(oid); A.toast('الجلسة اتلغت', 'gold'); });
+      });
+    };
+  };
+  Inv.countApprove = function (ses) {
+    var go = A.isSuper() ? Promise.resolve(true) : A.askSupervisor('اعتماد جرد ' + A.outlet(ses.outletId).name);
+    go.then(function (ok) {
+      if (!ok) return;
+      var bak = '';
+      try { if (window.RPT && RPT.exportBackup) bak = RPT.exportBackup({ silent: true }) || ''; } catch (e) { }
+      var oid = ses.outletId, now = Date.now(), moves = [];
+      (ses.lines || []).forEach(function (l) {
+        if (!l || l.counted == null) return;
+        var sys = A.stockOf(oid, l.pid);
+        var delta = Math.round((Number(l.counted) - sys) * 1000) / 1000;
+        l.system = sys; l.diff = delta;
+        if (delta) {
+          moves.push({ id: A.uid('mv'), outletId: oid, pid: l.pid, qty: delta, kind: 'stocktake', refId: ses.id,
+            note: 'جرد — كان ' + A.num(sys) + ' وبقى ' + A.num(l.counted), ts: now, by: A.S.session.staffId, updatedAt: now });
+        }
+      });
+      ses.status = 'done'; ses.closedAt = now; ses.approvedBy = A.S.session.staffId;
+      ses.approvedByName = A.S.session.name; ses.backup = bak; ses.updatedAt = now;
+      Promise.all([A.save('stocktakes', ses), moves.length ? A.saveMany('moves', moves) : Promise.resolve()]).then(function () {
+        try { A.logAction && A.logAction('اعتماد جرد', A.outlet(oid).name, moves.length + ' فرق', bak ? ('نسخة: ' + bak) : ''); } catch (e) { }
+        A.toast('اتعمد الجرد — ' + moves.length + ' تسوية اتسجلت في دفتر الحركة', 'ok', 4200);
+        Inv._cstep = 'count'; Inv._cntQ = '';
+        Inv.count(oid);
+      });
+    });
+  };
+  Inv.wireCountHist = function (hist) {
+    var el = document.getElementById('screen-count');
+    el.onclick = function (e) {
+      var v = e.target.closest('[data-cview]');
+      if (v) { Inv.countView(v.dataset.cview); return; }
+      var pr = e.target.closest('[data-cprint]');
+      if (pr) { Inv.countPrint(pr.dataset.cprint); }
+    };
+  };
+  Inv.countView = function (id) {
+    var x = (A.S.stocktakes || []).find(function (r) { return r.id === id; });
+    if (!x) return;
+    var lines = (x.lines || []).filter(function (l) { return l && l.counted != null; });
+    A.modal({
+      title: 'جلسة جرد — ' + A.fmtDT(x.closedAt || x.startedAt || x.ts), cls: 'wide',
+      body: '<div class="kv"><span>المنفذ</span><b>' + A.esc(A.outlet(x.outletId).name) + '</b></div>' +
+        '<div class="kv"><span>بدأت</span><b>' + A.fmtDT(x.startedAt || x.ts) + '</b></div>' +
+        '<div class="kv"><span>اعتمدها</span><b>' + A.esc(x.approvedByName || '—') + '</b></div>' +
+        '<div class="kv"><span>الحالة</span><b>' + (x.status === 'cancelled' ? 'ملغاة' : 'معتمدة') + '</b></div>' +
+        (x.backup ? '<div class="kv"><span>نسخة احتياطية قبل الاعتماد</span><b class="mono small">' + A.esc(x.backup) + '</b></div>' : '') +
+        '<div class="scroll" style="max-height:50vh;margin-top:8px"><table class="tbl"><thead><tr><th>الصنف</th><th class="num">الرصيد</th><th class="num">العدّ</th><th class="num">الفرق</th></tr></thead><tbody>' +
+        lines.map(function (l) {
+          var p = A.product(l.pid) || {};
+          var d = Number(l.diff) || 0;
+          return '<tr><td>' + A.esc(p.name || l.name || '') + '</td><td class="num">' + A.num(l.system) + '</td><td class="num">' + A.num(l.counted) + '</td>' +
+            '<td class="num" style="font-weight:700;color:' + (d > 0 ? '#1c7a4b' : (d < 0 ? '#b3261e' : '#6b7f8a')) + '"><span dir="ltr">' + (d > 0 ? '+' : '') + A.num(d) + '</span></td></tr>';
+        }).join('') + '</tbody></table></div>',
+      foot: '<button class="btn primary" data-print>طباعة</button><button class="btn ghost" data-close>إغلاق</button>',
+      onMount: function (w) { w.querySelector('[data-print]').onclick = function () { Inv.countPrint(id); }; }
+    });
+  };
+  Inv.countPrint = function (id) {
+    var x = (A.S.stocktakes || []).find(function (r) { return r.id === id; });
+    if (!x) return;
+    var lines = (x.lines || []).filter(function (l) { return l && l.counted != null; });
+    var diffs = lines.filter(function (l) { return Math.abs(Number(l.diff) || 0) > 0.0005; });
+    A.printHTML('<div class="a4" dir="rtl"><h2 style="text-align:center">جرد مخزن — ' + A.esc(A.S.settings.shopName) + '</h2>' +
+      '<div style="text-align:center;font-size:12px">' + A.esc(A.outlet(x.outletId).name) + ' · ' + A.fmtDT(x.closedAt || x.startedAt || x.ts) +
+      ' · اعتمدها: ' + A.esc(x.approvedByName || '—') + '</div>' +
+      '<table class="tbl" style="margin-top:10px"><thead><tr><th>الصنف</th><th class="num">الرصيد</th><th class="num">العدّ</th><th class="num">الفرق</th></tr></thead><tbody>' +
+      lines.map(function (l) {
+        var p = A.product(l.pid) || {};
+        var d = Number(l.diff) || 0;
+        return '<tr><td>' + A.esc(p.name || l.name || '') + '</td><td class="num">' + A.num(l.system) + '</td><td class="num">' + A.num(l.counted) + '</td>' +
+          '<td class="num">' + (d > 0 ? '+' : '') + A.num(d) + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<div style="margin-top:8px;font-size:11px">اتعدّ ' + A.num(lines.length) + ' صنف · فروق ' + A.num(diffs.length) + '</div>' +
+      '<div style="margin-top:24px;font-size:12px">توقيع العدّاد: ____________ &nbsp;&nbsp;&nbsp; توقيع المشرف: ____________</div></div>', A.pageA4CSS);
+  };
+
   window.Inv = Inv;
 })();
 
@@ -10538,7 +11041,7 @@ window.POS = (function () {
     el.querySelectorAll('[data-cs]').forEach(function (b) { b.onclick = function () { C.closeOne(b.dataset.cs); }; });
     var all = A.el('#clAll', el); if (all) all.onclick = function () { C.closeAll(outlet); };
     var sq = A.el('#clSq', el); if (sq) sq.oninput = function () { C._sq = this.value; C.closing(); };
-    var stk = A.el('#clStk', el); if (stk) stk.onclick = function () { Inv.stocktake(outlet.id); };
+    var stk = A.el('#clStk', el); if (stk) stk.onclick = function () { Inv.count(outlet.id); };
     var trIn = A.el('#clTrIn', el); if (trIn) trIn.onclick = function () { Inv.transfer('main'); };
     var trOut = A.el('#clTrOut', el); if (trOut) trOut.onclick = function () { Inv.transfer(outlet.id); };
   }
