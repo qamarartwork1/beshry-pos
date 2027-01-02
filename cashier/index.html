@@ -952,7 +952,7 @@ var CP={"€":128,"پ":129,"‚":130,"ƒ":131,"„":132,"…":133,"†":134,"‡
    ========================================================== */
 window.App = (function () {
   var A = {};
-  A.VERSION = '3.9.28';
+  A.VERSION = '3.9.29';
   A.BUILD = '2027-01-02';
   /* مقاسات لزق الباركود المتاحة + أقصى عرض طباعة فعلي على Xprinter XP-246B */
   /* قياس عرض نص حقيقي بالمليمتر — عشان خطوط اللزقة تدخل في المساحة المتاحة */
@@ -1041,7 +1041,8 @@ window.App = (function () {
   A.dayKey = function (ts) { var d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   A.startOfDay = function (ts) { var d = new Date(ts || Date.now()); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
   A.fmtDate = function (ts) { var d = new Date(ts); return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
-  A.fmtTime = function (ts) { var d = new Date(ts); return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); };
+  /* ٣.٩.٢٩: الوقت كان بيطلع «٣:٦ ص» بدل «٠٣:٠٦ ص» — بقى منسّق بأصفار على طول */
+  A.fmtTime = function (ts) { return A.fmtTimeNum(ts); };
   A.fmtDT = function (ts) { return A.fmtDate(ts) + ' — ' + A.fmtTime(ts); };
 
   /* ---------------- الحالة ---------------- */
@@ -2534,6 +2535,7 @@ window.POS = (function () {
               '<button class="btn sm ghost" id="cartClear">تفريغ السلة</button>' +
               '<button class="btn sm ghost" id="posCam">📷 مسح بالكاميرا</button>' +
               '<button class="btn sm ghost" id="btnDisc">خصم</button>' +
+              '<button class="btn sm" id="btnDrawer">💰 حركة درج</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -2567,6 +2569,8 @@ window.POS = (function () {
       }
     };
     A.el('#posCam', el).onclick = function () { P.cameraScan(); };
+    var dwBtn = A.el('#btnDrawer', el);
+    if (dwBtn) dwBtn.onclick = function () { P.drawerModal(); };
     var kbdBtn = A.el('#posKbd', el);
     if (kbdBtn) kbdBtn.onclick = function () { P.shortcuts(); };
     A.el('#advToggle', el).onclick = function () {
@@ -3876,6 +3880,105 @@ window.POS = (function () {
   /* ---------------- ربط السكانر بالكاشير ---------------- */
   P.leave = function () { };
   /* ---------------- ٣.٩.٢٦: اختصارات الكيبورد + السطر المختار ---------------- */
+  /* ================= ٣.٩.٢٩: حركة درج من الكاشير ================= */
+  P.drawerModal = function (onDone) {
+    P.ensureShift().then(function (sh) {
+      var t = OPS.shiftStats(sh.id);
+      var moves = OPS.drawerMoves(function (x) { return x.shiftId === sh.id; });
+      var tot = OPS.drawerTotals(moves);
+      var type = 'float';
+      var m = A.modal({
+        title: 'حركة درج — ' + A.outlet(A.currentOutlet()).name, cls: 'wide',
+        body: '<div class="grid3" style="margin-bottom:10px">' +
+            '<div class="kpi"><div class="k">المتوقع في الدرج</div><div class="v">' + A.money((sh.openingCash || 0) + t.drawer) + '</div></div>' +
+            '<div class="kpi gold"><div class="k">فكة/إيداعات</div><div class="v">' + A.money(tot.float) + '</div></div>' +
+            '<div class="kpi bad"><div class="k">سحب + مصروف</div><div class="v">' + A.money(tot.withdraw + tot.expense) + '</div></div>' +
+          '</div>' +
+          '<div class="seg" id="dwSeg" style="display:flex;flex-wrap:wrap;gap:6px">' +
+            ['float', 'deposit', 'withdraw', 'expense'].map(function (k) {
+              var tp = OPS.DRAWER_TYPES[k];
+              return '<button type="button" data-dt="' + k + '" class="' + (k === 'float' ? 'on' : '') + '" style="flex:1;min-width:120px">' +
+                tp.icon + ' ' + A.esc(tp.label) + (tp.needSup ? ' 🔒' : '') + '</button>';
+            }).join('') + '</div>' +
+          '<div class="formgrid" style="margin-top:12px">' +
+            '<div class="field"><label>المبلغ (ج.م)</label><input class="inp num" id="dwAmt" inputmode="decimal" style="font-size:20px;padding:11px"></div>' +
+            '<div class="field"><label>السبب / ملاحظة</label><input class="inp" id="dwNote" placeholder="مثال: فكة من الخزنة · لمبة اتكسرت"></div>' +
+          '</div>' +
+          '<div class="hint" style="margin-top:10px" id="dwHint">الفكة والإيداع من غير كود. السحب والمصروف بيتطلبوا كود مشرف.</div>' +
+          '<h3 style="margin-top:14px">حركات الوردية</h3>' +
+          '<div id="dwList">' + OPS.drawerRowsHTML(moves, { maxH: '30vh' }) + '</div>',
+        foot: '<button class="btn gold" data-ok>تسجيل الحركة</button><button class="btn ghost" data-close>إغلاق</button>',
+        onMount: function (w, close) {
+          var amtEl = w.querySelector('#dwAmt');
+          var noteEl = w.querySelector('#dwNote');
+          setTimeout(function () { amtEl.focus(); }, 40);
+          w.querySelector('#dwSeg').onclick = function (e) {
+            var b = e.target.closest('[data-dt]'); if (!b) return;
+            type = b.dataset.dt;
+            A.els('#dwSeg button', w).forEach(function (x) { x.classList.toggle('on', x === b); });
+            w.querySelector('#dwHint').textContent = OPS.DRAWER_TYPES[type].needSup
+              ? 'السحب والمصروف بيتطلبوا كود مشرف.'
+              : 'الفكة والإيداع من غير كود.';
+            amtEl.focus();
+          };
+          w.querySelector('[data-ok]').onclick = function () {
+            var amt = A.P(amtEl.value);
+            if (!(amt > 0)) { A.toast('اكتب مبلغ أكبر من صفر', 'bad'); return; }
+            P.saveDrawerMove(type, amt, noteEl.value.trim(), function () {
+              close();
+              A.toast('اتسجلت: ' + OPS.DRAWER_TYPES[type].label + ' ' + A.money(amt), 'ok', 3000);
+              if (onDone) onDone();
+            });
+          };
+          w.querySelector('#dwList').onclick = function (e) {
+            var b = e.target.closest('[data-wcancel]'); if (!b) return;
+            OPS.cancelDrawerMove(b.dataset.wcancel, b.dataset.wstore).then(function (ok) {
+              if (!ok) return;
+              close();
+              P.drawerModal(onDone);
+            });
+          };
+        }
+      });
+      return m;
+    });
+  };
+
+  P.saveDrawerMove = function (type, amount, note, done) {
+    var tp = OPS.DRAWER_TYPES[type] || OPS.DRAWER_TYPES.float;
+    var go = function () {
+      var sh = P.currentShift();
+      var oid = A.currentOutlet();
+      var now = Date.now();
+      var base = {
+        id: A.uid(type === 'expense' ? 'ex' : 'pm'), amount: Math.round(amount), note: note || '',
+        pay: 'cash', outletId: oid, shiftId: sh ? sh.id : '', ts: now,
+        by: (A.S.session && A.S.session.staffId) || '', byName: (A.S.session && A.S.session.name) || '',
+        updatedAt: now, origin: A.S.settings.deviceId
+      };
+      var rec, store;
+      if (type === 'expense') {
+        store = 'expenses';
+        rec = Object.assign({}, base, { cat: 'مصروف درج', drawer: true, type: 'expense' });
+      } else {
+        store = 'payments';
+        rec = Object.assign({}, base, { kind: 'drawer', type: type, dir: tp.dir });
+      }
+      try { if (window.RPT && RPT.autoBackup) RPT.autoBackup(); } catch (e) { }
+      return A.save(store, rec).then(function () {
+        A.logAction('حركة درج', tp.label, '', A.money(rec.amount) + (note ? ' — ' + note : ''));
+        if (A.scheduleSync) A.scheduleSync();
+        if (done) done(rec);
+        return rec;
+      });
+    };
+    if (tp.needSup && !A.isSuper()) {
+      A.askSupervisor(tp.label + ' ' + A.money(amount) + (note ? ' — ' + note : '')).then(function (ok) { if (ok) go(); });
+      return;
+    }
+    go();
+  };
+
   P.isTyping = function (t) {
     return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   };
@@ -7533,11 +7636,23 @@ window.POS = (function () {
       if (s.pay === 'cash') { r.salesCash += s.total; r.in += s.total; r.moves.push({ ts: s.ts, t: 'بيع ' + s.no, amt: s.total }); }
     });
     A.S.expenses.forEach(function (e) {
-      if (!keep(e)) return;
+      if (!keep(e) || e.cancelled) return;
       if (e.pay === 'cash') { r.exCash += e.amount; r.out += e.amount; r.moves.push({ ts: e.ts, t: 'مصروف ' + (e.cat || ''), amt: -e.amount }); }
     });
     A.S.payments.forEach(function (pm) {
-      if (!keep(pm)) return;
+      if (!keep(pm) || pm.cancelled) return;
+      /* ٣.٩.٢٩: حركات الدرج اليدوية */
+      if (pm.kind === 'drawer') {
+        var amt = Math.round(Number(pm.amount) || 0);
+        if (pm.dir > 0) {
+          r.in += amt; r.floatCash = (r.floatCash || 0) + amt;
+          r.moves.push({ ts: pm.ts, t: (pm.type === 'deposit' ? 'إيداع درج' : 'فكة/عهد داخل') + (pm.note ? ' — ' + pm.note : ''), amt: amt });
+        } else {
+          r.out += amt; r.withdrawCash = (r.withdrawCash || 0) + amt;
+          r.moves.push({ ts: pm.ts, t: 'سحب للخزنة' + (pm.note ? ' — ' + pm.note : ''), amt: -amt });
+        }
+        return;
+      }
       var cash = pm.pay === 'cash';
       if (pm.supplierId) {                     /* دفعة مورد = كاش خارج */
         if (cash) { r.supCash += pm.amount; r.out += pm.amount; r.moves.push({ ts: pm.ts, t: 'دفعة مورد' + (pm.supplierName ? ' — ' + pm.supplierName : ''), amt: -pm.amount }); }
@@ -7548,6 +7663,92 @@ window.POS = (function () {
     r.moves.sort(function (a, b) { return a.ts - b.ts; });
     r.net = r.in - r.out;
     return r;
+  };
+
+  /* ================= ٣.٩.٢٩: حركات الدرج اليدوية ================= */
+  OPS.DRAWER_TYPES = {
+    float: { label: 'فكة / عهد داخل', dir: 1, needSup: false, icon: '💵' },
+    deposit: { label: 'إيداع في الدرج', dir: 1, needSup: false, icon: '⬆️' },
+    withdraw: { label: 'سحب للخزنة', dir: -1, needSup: true, icon: '⬇️' },
+    expense: { label: 'مصروف من الدرج', dir: -1, needSup: true, icon: '🧾' }
+  };
+  /* كل حركات الدرج (اليدوية + المصروفات المسجلة من الدرج) — مرتبة بالوقت */
+  OPS.drawerMoves = function (pred) {
+    var out = [];
+    function keep(x) { return !pred || pred(x); }
+    A.S.payments.forEach(function (pm) {
+      if (pm.kind !== 'drawer' || !keep(pm)) return;
+      out.push({
+        id: pm.id, store: 'payments', type: pm.type || 'float', dir: pm.dir > 0 ? 1 : -1,
+        amount: Math.round(Number(pm.amount) || 0), note: pm.note || '', ts: pm.ts,
+        byName: pm.byName || '', cancelled: !!pm.cancelled, cancelledAt: pm.cancelledAt || 0,
+        cancelledByName: pm.cancelledByName || '', shiftId: pm.shiftId || ''
+      });
+    });
+    A.S.expenses.forEach(function (e) {
+      if (!e.drawer || !keep(e)) return;
+      out.push({
+        id: e.id, store: 'expenses', type: 'expense', dir: -1,
+        amount: Math.round(Number(e.amount) || 0), note: e.note || e.cat || '', ts: e.ts,
+        byName: e.byName || '', cancelled: !!e.cancelled, cancelledAt: e.cancelledAt || 0,
+        cancelledByName: e.cancelledByName || '', shiftId: e.shiftId || ''
+      });
+    });
+    return out.sort(function (a, b) { return a.ts - b.ts; });
+  };
+  OPS.drawerTotals = function (moves) {
+    var t = { float: 0, withdraw: 0, expense: 0, count: 0 };
+    (moves || []).forEach(function (m) {
+      if (m.cancelled) return;
+      t.count++;
+      if (m.type === 'expense') t.expense += m.amount;
+      else if (m.dir > 0) t.float += m.amount;
+      else t.withdraw += m.amount;
+    });
+    return t;
+  };
+  /* كشف حركات الدرج — بيتعرض في الوردية وبيتطبع مع تقريرها */
+  OPS.drawerRowsHTML = function (moves, opts) {
+    opts = opts || {};
+    if (!moves || !moves.length) return '<div class="hint" style="margin-top:8px">مفيش حركات درج في الفترة دي.</div>';
+    return '<div class="scroll" style="max-height:' + (opts.maxH || '32vh') + ';margin-top:6px"><table class="tbl"><thead><tr>' +
+      '<th>الوقت</th><th>النوع</th><th>السبب</th><th>اللي عملها</th><th class="num">المبلغ</th><th></th></tr></thead><tbody>' +
+      moves.map(function (m) {
+        var tp = OPS.DRAWER_TYPES[m.type] || OPS.DRAWER_TYPES.float;
+        var sign = m.type === 'expense' ? -1 : (m.dir > 0 ? 1 : -1);
+        return '<tr' + (m.cancelled ? ' style="opacity:.5"' : '') + '>' +
+          '<td class="small">' + A.fmtTime(m.ts) + '</td>' +
+          '<td class="small">' + A.esc(tp.label) + (m.cancelled ? ' <span class="tag bad">ملغاة</span>' : '') + '</td>' +
+          '<td class="small">' + A.esc(m.note || '—') + (m.cancelled && m.cancelledByName ? '<div class="small muted">ألغاها ' + A.esc(m.cancelledByName) + '</div>' : '') + '</td>' +
+          '<td class="small">' + A.esc(m.byName || '—') + '</td>' +
+          '<td class="num" style="color:' + (sign > 0 ? '#1c7a4b' : '#b3261e') + ';font-weight:700">' + (sign > 0 ? '+' : '−') + A.money(m.amount) + '</td>' +
+          '<td>' + (m.cancelled ? '' : '<button class="btn sm ghost" data-wcancel="' + A.esc(m.id) + '" data-wstore="' + A.esc(m.store) + '">إلغاء</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  };
+  /* إلغاء حركة (مش مسحها) — بيتسجل في الكشف إنها اتلغت */
+  OPS.cancelDrawerMove = function (id, store) {
+    var rec = null;
+    if (store === 'expenses') rec = A.S.expenses.find(function (x) { return x.id === id; });
+    else rec = A.S.payments.find(function (x) { return x.id === id; });
+    if (!rec) { A.toast('الحركة مش موجودة', 'bad'); return Promise.resolve(false); }
+    if (rec.cancelled) { A.toast('الحركة ملغاة بالفعل', 'gold'); return Promise.resolve(false); }
+    var doIt = function () {
+      return A.confirm('إلغاء حركة درج', 'الحركة هتتشال من حساب الدرج وتفضل في الكشف معلّمة «ملغاة» — مش هتتمسح.', 'إلغاء الحركة', true).then(function (ok) {
+        if (!ok) return false;
+        rec.cancelled = true;
+        rec.cancelledAt = Date.now();
+        rec.cancelledBy = (A.S.session && A.S.session.staffId) || '';
+        rec.cancelledByName = (A.S.session && A.S.session.name) || '';
+        rec.updatedAt = Date.now();
+        return A.save(store, rec).then(function () {
+          A.logAction('إلغاء حركة درج', (OPS.DRAWER_TYPES[rec.type] || {}).label || rec.type, A.money(rec.amount), 'ملغاة');
+          A.toast('اتلغت الحركة — اتسجلت في الكشف كملغاة', 'ok', 3200);
+          return true;
+        });
+      });
+    };
+    if (!A.isSuper()) return A.askSupervisor('إلغاء حركة درج').then(function (ok) { return ok ? doIt() : false; });
+    return doIt();
   };
 
   /* ---------------- حسابات الوردية ---------------- */
@@ -7567,7 +7768,8 @@ window.POS = (function () {
     var t = {
       count: 0, gross: 0, discount: 0, returns: 0, net: 0,
       cash: 0, visa: 0, wallet: 0, credit: 0, refundCash: 0, refundCard: 0, refundCredit: 0,
-      exCash: 0, exCard: 0, colCash: 0, colCard: 0, items: 0
+      exCash: 0, exCard: 0, colCash: 0, colCard: 0, items: 0,
+      floatCash: 0, withdrawCash: 0, drawerCount: 0
     };
     sales.forEach(function (s) {
       if (s.kind === 'return') {
@@ -7586,9 +7788,18 @@ window.POS = (function () {
       else if (s.pay === 'credit') t.credit += s.total;
     });
     exps.forEach(function (e) {
+      if (e.cancelled) return;              /* ٣.٩.٢٩: حركة ملغاة مش بتتحسب */
       if (e.pay === 'cash') t.exCash += e.amount; else t.exCard += e.amount;
     });
     pays.forEach(function (p) {
+      if (p.cancelled) return;
+      /* ٣.٩.٢٩: حركات الدرج مش تحصيل آجل */
+      if (p.kind === 'drawer') {
+        t.drawerCount++;
+        if (p.dir > 0) t.floatCash += Math.round(Number(p.amount) || 0);
+        else t.withdrawCash += Math.round(Number(p.amount) || 0);
+        return;
+      }
       if (p.pay === 'cash') t.colCash += p.amount; else t.colCard += p.amount;
     });
     t.netSales = t.gross - t.returns;
@@ -7614,7 +7825,7 @@ window.POS = (function () {
       if (s.pay === 'cash') t.cash += s.total; else if (s.pay === 'visa') t.visa += s.total;
       else if (s.pay === 'wallet') t.wallet += s.total; else t.credit += s.total;
     });
-    exps.forEach(function (e) { if (e.pay === 'cash') t.exCash += e.amount; else t.exCard += e.amount; });
+    exps.forEach(function (e) { if (e.cancelled) return; if (e.pay === 'cash') t.exCash += e.amount; else t.exCard += e.amount; });
     /* الكاش من نفس مصدر الدرج بالظبط (تحصيل آجل + دفعات موردين محسوبين) */
     var cf = OPS.cashFlow(function (x) { return x.ts >= from && x.ts < to && (!outletId || x.outletId === outletId); });
     t.cash = cf.salesCash;
@@ -7643,15 +7854,26 @@ window.POS = (function () {
 
     el.innerHTML =
       '<div class="pagehead"><h1>الوردية والتقفيل — ' + A.esc(A.outlet(oid).name) + '</h1><div class="grow"></div>' +
+        '<button class="btn" id="shDrawer">حركة درج</button>' +
         '<button class="btn" id="shDayPrint">طباعة تقفيل اليوم</button>' +
         (sh ? '<button class="btn primary" id="shClose">تقفيل الوردية</button>' : '<button class="btn primary" id="shOpen">فتح وردية</button>') + '</div>' +
 
       (sh ? '<div class="grid4" style="margin-bottom:14px">' +
         '<div class="kpi"><div class="k">إجمالي المبيعات</div><div class="v">' + A.money(t.gross) + ' <small>' + cur + '</small></div></div>' +
         '<div class="kpi"><div class="k">عدد الفواتير</div><div class="v">' + t.count + '</div></div>' +
-        '<div class="kpi gold"><div class="k">النقدية المتوقعة في الدرج</div><div class="v">' + A.money(t.drawer) + ' <small>' + cur + '</small></div></div>' +
+        '<div class="kpi gold"><div class="k">النقدية المتوقعة في الدرج</div><div class="v">' + A.money(t.expected) + ' <small>' + cur + '</small></div></div>' +
         '<div class="kpi ' + (t.net >= 0 ? 'ok' : 'bad') + '"><div class="k">صافي الوردية</div><div class="v">' + A.money(t.net) + ' <small>' + cur + '</small></div></div>' +
       '</div>' +
+      (sh ? '<div class="card" style="margin-bottom:14px"><div class="split" style="margin-bottom:4px">' +
+        '<h3 style="margin:0">حركات الدرج — الوردية دي</h3><div style="flex:1"></div>' +
+        '<button class="btn sm" id="shDrawer2">+ حركة درج</button>' +
+        '<button class="btn sm ghost" id="shDrawerPrint">طباعة الكشف</button></div>' +
+        (function () {
+          var dm = OPS.drawerMoves(function (x) { return x.shiftId === sh.id; });
+          var tt = OPS.drawerTotals(dm);
+          return '<div class="small muted" style="margin-bottom:4px">فكة/إيداع: <b>' + A.money(tt.float) + '</b> · سحب: <b>' + A.money(tt.withdraw) + '</b> · مصروف: <b>' + A.money(tt.expense) + '</b></div>' + OPS.drawerRowsHTML(dm, { maxH: '34vh' });
+        })() +
+      '</div>' : '') +
       '<div class="grid2">' +
         '<div class="card"><h3>الوردية الحالية</h3>' +
           '<div class="kv"><span>بدأت</span><b>' + A.fmtDT(sh.openedAt) + '</b></div>' +
@@ -7665,8 +7887,10 @@ window.POS = (function () {
           '<div class="kv"><span>مرتجعات كاش</span><b style="color:#b3261e">' + A.money(t.refundCash) + '</b></div>' +
           '<div class="kv"><span>مصروفات كاش (من الدرج)</span><b style="color:#b3261e">' + A.money(t.exCash) + '</b></div>' +
           '<div class="kv"><span>مصروفات كارت/محفظة</span><b style="color:#b3261e">' + A.money(t.exCard) + '</b></div>' +
+          '<div class="kv"><span>فكة/إيداعات</span><b style="color:#1c7a4b">+' + A.money(t.floatCash || 0) + '</b></div>' +
+          '<div class="kv"><span>سحوبات للخزنة</span><b style="color:#b3261e">' + A.money(t.withdrawCash || 0) + '</b></div>' +
           '<div class="kv" style="font-size:16px;padding-top:10px"><span><b>المتوقع في الدرج</b></span><b>' + A.money((sh.openingCash || 0) + t.drawer) + '</b></div>' +
-          '<div class="hint" style="margin-top:10px">الدرج = النقدية الافتتاحية + مبيعات كاش + تحصيل آجل كاش − مرتجعات كاش − مصروفات كاش. الفيزا والمحفظة والآجل مش بتدخل الدرج.</div>' +
+          '<div class="hint" style="margin-top:10px">الدرج = النقدية الافتتاحية + مبيعات كاش + تحصيل آجل كاش + فكة/إيداعات − مرتجعات كاش − مصروفات كاش − سحوبات للخزنة. الفيزا والمحفظة والآجل مش بتدخل الدرج.</div>' +
         '</div>' +
         '<div class="card"><h3>اليوم كله (كل الورديات)</h3>' +
           '<div class="kv"><span>مبيعات اليوم</span><b>' + A.money(today.netSales) + '</b></div>' +
@@ -7692,6 +7916,22 @@ window.POS = (function () {
     if (A.el('#shOpen2', el)) A.el('#shOpen2', el).onclick = openFn;
     if (A.el('#shClose', el)) A.el('#shClose', el).onclick = function () { OPS.closeShift(sh); };
     A.el('#shDayPrint', el).onclick = function () { OPS.printDay(); };
+    /* ٣.٩.٢٩: حركة درج من شاشة الوردية */
+    ['#shDrawer', '#shDrawer2'].forEach(function (sel) {
+      var b = A.el(sel, el);
+      if (b) b.onclick = function () { OPS.drawerModal(function () { OPS.shift(); }); };
+    });
+    var dp = A.el('#shDrawerPrint', el);
+    if (dp) dp.onclick = function () {
+      var sh = window.POS.currentShift(); if (!sh) return;
+      var dm = OPS.drawerMoves(function (x) { return x.shiftId === sh.id; });
+      var t = OPS.shiftStats(sh.id);
+      A.printHTML(OPS.shiftReportHTML(Object.assign({}, sh, { closedAt: Date.now(), expectedCash: (sh.openingCash || 0) + t.drawer, countedCash: (sh.openingCash || 0) + t.drawer, variance: 0 }), t));
+    };
+    el.onclick = function (e) {
+      var b = e.target.closest('[data-wcancel]'); if (!b) return;
+      OPS.cancelDrawerMove(b.dataset.wcancel, b.dataset.wstore).then(function (ok) { if (ok) OPS.shift(); });
+    };
   };
 
   OPS.openShiftModal = function () {
@@ -7759,8 +7999,22 @@ window.POS = (function () {
       line('نقدية افتتاحية', A.money(sh.openingCash || 0)) +
       line('تحصيل آجل كاش', A.money(t.colCash)) +
       line('مرتجعات كاش', A.money(t.refundCash)) +
+      line('فكة/إيداعات', A.money(t.floatCash || 0)) +
+      line('سحوبات للخزنة', A.money(t.withdrawCash || 0)) +
       line('مصروفات كاش', A.money(t.exCash)) +
       line('مصروفات كارت', A.money(t.exCard)) +
+      (function () {
+        var dm = OPS.drawerMoves(function (x) { return x.shiftId === sh.id; });
+        if (!dm.length) return '';
+        return '<div class="rsep"></div><div style="font-weight:800;text-align:center;margin:2px 0">حركات الدرج (' + dm.length + ')</div>' +
+          dm.map(function (m) {
+            var tp = OPS.DRAWER_TYPES[m.type] || OPS.DRAWER_TYPES.float;
+            var sign = m.type === 'expense' ? -1 : (m.dir > 0 ? 1 : -1);
+            return '<div class="rline"><span>' + A.fmtTime(m.ts) + ' ' + A.esc(tp.label) + (m.cancelled ? ' (ملغاة)' : '') +
+              '</span><span>' + (sign > 0 ? '+' : '-') + A.money(m.amount) + '</span></div>' +
+              (m.note ? '<div class="small" style="text-align:right;margin:-2px 0 2px">' + A.esc(m.note) + '</div>' : '');
+          }).join('');
+      })() +
       '<div class="rsep"></div>' +
       '<div class="rtot"><span>المتوقع</span><span>' + A.money(sh.expectedCash) + '</span></div>' +
       '<div class="rtot"><span>المعدود</span><span>' + A.money(sh.countedCash) + '</span></div>' +
@@ -7946,19 +8200,24 @@ window.POS = (function () {
     var oid = A.currentOutlet();
     var today = A.startOfDay(Date.now());
     var list = A.S.expenses.filter(function (e) { return e.ts >= today && (!oid || e.outletId === oid); }).sort(function (a, b) { return b.ts - a.ts; });
-    var total = list.reduce(function (a, e) { return a + e.amount; }, 0);
+    var live = list.filter(function (e) { return !e.cancelled; });   /* ٣.٩.٢٩: الملغاة تفضل في الكشف بس مش في الإجمالي */
+    var total = live.reduce(function (a, e) { return a + e.amount; }, 0);
+    var drawerExp = live.filter(function (e) { return e.drawer; }).reduce(function (a, e) { return a + e.amount; }, 0);
     el.innerHTML =
       '<div class="pagehead"><h1>المصروفات</h1><div class="grow"></div><button class="btn primary" id="exAdd">+ مصروف</button></div>' +
       '<div class="grid3" style="margin-bottom:14px">' +
         '<div class="kpi"><div class="k">مصروفات اليوم</div><div class="v">' + A.money(total) + ' <small>' + A.S.settings.cur + '</small></div></div>' +
-        '<div class="kpi"><div class="k">كاش (من الدرج)</div><div class="v">' + A.money(list.filter(function (e) { return e.pay === 'cash'; }).reduce(function (a, e) { return a + e.amount; }, 0)) + '</div></div>' +
-        '<div class="kpi"><div class="k">عدد الحركات</div><div class="v">' + list.length + '</div></div>' +
+        '<div class="kpi"><div class="k">كاش (من الدرج)</div><div class="v">' + A.money(live.filter(function (e) { return e.pay === 'cash'; }).reduce(function (a, e) { return a + e.amount; }, 0)) + '</div></div>' +
+        '<div class="kpi"><div class="k">مصروف درج (من الوردية)</div><div class="v">' + A.money(drawerExp) + '</div></div>' +
+        '<div class="kpi"><div class="k">عدد الحركات</div><div class="v">' + live.length + '</div></div>' +
       '</div>' +
       '<div class="card"><table class="tbl"><thead><tr><th>الوقت</th><th>البند</th><th>البيان</th><th>الدفع</th><th class="num">المبلغ</th><th></th></tr></thead><tbody>' +
       (list.length ? list.map(function (e) {
-        return '<tr><td class="small">' + A.fmtTime(e.ts) + '</td><td class="name">' + A.esc(e.cat) + '</td><td class="small">' + A.esc(e.note || '') + '</td>' +
-          '<td class="small">' + (e.pay === 'cash' ? 'كاش' : 'كارت/محفظة') + '</td><td class="num">' + A.money(e.amount) + '</td>' +
-          '<td><button class="btn sm ghost" data-del="' + e.id + '">حذف</button></td></tr>';
+        var dead = !!e.cancelled;
+        return '<tr' + (dead ? ' style="opacity:.55"' : '') + '><td class="small">' + A.fmtTime(e.ts) + '</td><td class="name">' + A.esc(e.cat) +
+          (dead ? ' <span class="tag bad">ملغاة</span>' : '') + '</td><td class="small">' + A.esc(e.note || '') + '</td>' +
+          '<td class="small">' + (e.pay === 'cash' ? 'كاش' : 'كارت/محفظة') + '</td><td class="num"' + (dead ? ' style="text-decoration:line-through"' : '') + '>' + A.money(e.amount) + '</td>' +
+          '<td>' + (dead ? '<span class="small">اتلغت' + (e.cancelledByName ? ' — ' + A.esc(e.cancelledByName) : '') + '</span>' : '<button class="btn sm ghost" data-del="' + e.id + '">حذف</button>') + '</td></tr>';
       }).join('') : '<tr><td colspan="6" class="empty">مفيش مصروفات النهاردة</td></tr>') + '</tbody></table></div>';
     A.el('#exAdd', el).onclick = function () { OPS.addExpense(); };
     el.onclick = function (e) {
