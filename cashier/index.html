@@ -1004,7 +1004,7 @@ var CP={"€":128,"پ":129,"‚":130,"ƒ":131,"„":132,"…":133,"†":134,"‡
    ========================================================== */
 window.App = (function () {
   var A = {};
-  A.VERSION = '3.9.32';
+  A.VERSION = '3.9.33';
   A.BUILD = '2027-01-02';
   /* مقاسات لزق الباركود المتاحة + أقصى عرض طباعة فعلي على Xprinter XP-246B */
   /* قياس عرض نص حقيقي بالمليمتر — عشان خطوط اللزقة تدخل في المساحة المتاحة */
@@ -1252,7 +1252,7 @@ window.App = (function () {
         w.querySelector('[data-ok]').onclick = function () {
           try { localStorage.setItem(key, 'done'); } catch (e) { }
           close();
-          if (window.POS) setTimeout(function () { P.focusSearch(); }, 80);
+          if (window.POS) setTimeout(function () { try { POS.focusSearch(); } catch (e) { } }, 80);
         };
       },
       onClose: function () { try { localStorage.setItem(key, 'done'); } catch (e) { } }
