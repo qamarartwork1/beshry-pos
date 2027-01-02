@@ -153,6 +153,14 @@ table.tbl .name{font-weight:600;color:var(--navy)}
 .pcard .nm{font-size:16px;font-weight:700;line-height:1.28;color:var(--navy);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:2.56em;flex:0 0 auto}
 .pcard .bc{font-size:11.5px;color:#8a97a0;font-variant-numeric:tabular-nums;letter-spacing:.3px}
 .pcard .pr{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+/* ٣.٩.٣٠: اختصار الصنف على الكارت + لوحة الاختصارات */
+.pcard .pk{position:absolute;top:6px;left:6px;background:#0d1f29;color:#fff;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:700;direction:ltr;letter-spacing:.4px;font-family:ui-monospace,SFMono-Regular,monospace}
+.keychip{display:inline-flex;align-items:center;gap:6px;border-radius:9px;padding:5px 9px;font-size:12.5px;border:1px solid #cfd8dc;background:#fff;color:#607d8b;white-space:nowrap;max-width:100%}
+.keychip b{direction:ltr;font-family:ui-monospace,SFMono-Regular,monospace;font-size:12px;font-weight:800}
+.keychip.prod{background:#0d1f29;border-color:#0d1f29;color:#fff}
+.keychip.sys{background:#eceff1;color:#455a64;border-color:#cfd8dc}
+.keychip.free{background:#fff;border-style:dashed;color:#90a4ae}
+.keychip span{overflow:hidden;text-overflow:ellipsis}
 .pcard .pr b{font-size:21px;color:var(--navy);font-variant-numeric:tabular-nums;font-weight:800}
 .pcard .pr span{font-size:12px;color:var(--muted)}
 .pcard .stk{position:absolute;top:6px;left:6px;font-size:10px;background:var(--badbg);color:var(--bad);padding:2px 6px;border-radius:6px;font-weight:700}
@@ -362,6 +370,32 @@ table.tbl .name{font-weight:600;color:var(--navy)}
 .seg button{min-height:48px;font-size:16px}
 .modal .btn{min-height:46px}
 .tbl td .btn{min-height:40px}
+/* ٣.٩.٣٠: قوايم صغيرة في الركن بدل صفوف الأزرار */
+.menu{display:none;position:fixed;z-index:90;background:#fff;border:1px solid var(--line2);border-radius:12px;box-shadow:0 16px 40px rgba(6,27,41,.18);padding:6px;min-width:230px;max-height:70vh;overflow:auto}
+.menu.on{display:block}
+.menu button{display:flex;width:100%;align-items:center;gap:8px;text-align:right;background:transparent;border:0;border-radius:9px;padding:11px 12px;font-size:14.5px;color:var(--navy);font-weight:600;min-height:0}
+.menu button:hover{background:#f1f5f6}
+.menu .msep{height:1px;background:var(--line);margin:5px 4px}
+.railmenu{position:fixed;z-index:95;background:#fff;border:1px solid var(--line2);border-radius:16px;box-shadow:0 20px 50px rgba(6,27,41,.24);padding:10px;min-width:255px;display:none}
+.railmenu.on{display:block}
+.railmenu .mg{font-size:11.5px;color:var(--muted);font-weight:700;padding:7px 8px 4px}
+.railmenu button{display:flex;width:100%;align-items:center;gap:10px;background:transparent;border:0;border-radius:10px;padding:11px 10px;font-size:15px;font-weight:600;color:var(--navy);text-align:right}
+.railmenu button:hover{background:#f1f5f6}
+.railmenu button svg{width:19px;height:19px;color:#6b7f8a;flex:0 0 auto}
+/* أحجام أوضح للقراءة واللمس */
+.btn{font-size:14.5px;padding:10px 16px}
+.btn.sm{font-size:13.5px;padding:7px 11px}
+.pagehead h1{font-size:22px}
+.pagehead .sub{font-size:13px}
+table.tbl{font-size:14px}
+table.tbl th{font-size:12px;padding:9px 10px}
+table.tbl td{padding:11px 10px}
+.kpi .v{font-size:25px}
+.kpi .k{font-size:12.5px}
+.tipstep{display:flex;gap:12px;align-items:flex-start;background:#f7f9f9;border:1px solid var(--line);border-radius:12px;padding:12px}
+.tipstep i{flex:0 0 30px;height:30px;border-radius:50%;background:var(--navy);color:var(--gold2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;font-style:normal}
+.tipstep b{display:block;font-size:15px;color:var(--navy);margin-bottom:3px}
+.tipstep span{font-size:13.5px;color:#4b606b;line-height:1.7}
 
 /* ===== ٣.٩.٢٦: اختيارات الأصناف + بون الخدمة + الاختصارات ===== */
 .ci.sel{background:#fff8e6;box-shadow:inset 0 0 0 2px #d9b45a}
@@ -425,12 +459,12 @@ table.tbl .name{font-weight:600;color:var(--navy)}
       <button data-nav="stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9l9-5 9 5v11H3z"/><path d="M8 20v-7h8v7"/><path d="M8 9h8"/></svg><span>المخزون</span><b class="badge" id="stockBadge"></b></button>
       <button data-nav="products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span>المنتجات</span></button>
       <div id="railMore" style="display:none">
-      <button data-nav="cleanup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span>تحديد ومسح</span></button>
+      <button data-nav="cleanup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg><span>تحديد ومسح أصناف</span></button>
       <button data-nav="labels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h4v4H3zM9 6h4v4H9zM15 6h4v4h-4zM3 14h4v4H3zM9 14h4v4H9z"/></svg><span>الملصقات</span></button>
       <button data-nav="shift"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M9 15l2 2 4-4"/></svg><span>الوردية</span></button>
-      <button data-nav="closing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18"/><path d="M5 8h14"/><path d="M7 21h10"/><circle cx="12" cy="12" r="3"/></svg><span>تقفير ومرجوع</span></button>
+      <button data-nav="closing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18"/><path d="M5 8h14"/><path d="M7 21h10"/><circle cx="12" cy="12" r="3"/></svg><span>تقفيل الوردية</span></button>
       <button data-nav="outlets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="9" width="7" height="12"/><rect x="14" y="4" width="7" height="17"/><path d="M6 13h1M17 8h1M17 12h1"/></svg><span>المنافذ</span></button>
-      <button data-nav="daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M9 8h3"/></svg><span>تقرير يومية</span></button>
+      <button data-nav="daily"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5M9 8h3"/></svg><span>تقرير اليوم</span></button>
       <button data-nav="returns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10h11a4 4 0 010 8H8"/><path d="M8 6l-4 4 4 4"/></svg><span>المرتجعات</span></button>
       <button data-nav="invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>الفواتير</span></button>
       <button data-nav="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-5.6 6.5-5.6s6.5 2 6.5 5.6"/><path d="M17 7h5M19.5 4.5v5"/></svg><span>الآجل</span></button>
@@ -443,6 +477,7 @@ table.tbl .name{font-weight:600;color:var(--navy)}
       <button id="railMoreBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>المزيد</span></button>
       <button data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1A1.7 1.7 0 007 19.4a1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H1a2 2 0 110-4h.1A1.7 1.7 0 002.6 9a1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H7a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg><span>الإعدادات</span></button>
     </nav>
+    <div class="railmenu" id="railMenu"></div>
 
     <!-- ================= SCREENS ================= -->
     <main class="main" id="main">
@@ -952,7 +987,7 @@ var CP={"€":128,"پ":129,"‚":130,"ƒ":131,"„":132,"…":133,"†":134,"‡
    ========================================================== */
 window.App = (function () {
   var A = {};
-  A.VERSION = '3.9.29';
+  A.VERSION = '3.9.30';
   A.BUILD = '2027-01-02';
   /* مقاسات لزق الباركود المتاحة + أقصى عرض طباعة فعلي على Xprinter XP-246B */
   /* قياس عرض نص حقيقي بالمليمتر — عشان خطوط اللزقة تدخل في المساحة المتاحة */
@@ -1139,6 +1174,71 @@ window.App = (function () {
         }
         return A.saveSettings({ lowMigrated: true }).then(function () { return st; });
       });
+    });
+  };
+
+  /* ===== ٣.٩.٣٠: مجموعات قايمة «المزيد» ===== */
+  A.RAIL_GROUPS = [
+    { t: 'الشغل اليومي', ids: ['shift', 'returns', 'invoices', 'expenses', 'customers'] },
+    { t: 'التقارير', ids: ['reports', 'daily', 'perf', 'closing'] },
+    { t: 'المخزن', ids: ['labels', 'cleanup', 'purchases', 'outlets'] }
+  ];
+  A.buildRailMenu = function () {
+    var box = document.getElementById('railMenu');
+    if (!box) return;
+    var src = {};
+    A.els('#railMore [data-nav]').forEach(function (b) { src[b.dataset.nav] = b; });
+    var used = {};
+    function labelOf(b) {
+      var t = b.querySelector('span');
+      return t ? t.textContent : b.dataset.nav;
+    }
+    function btnOf(id) {
+      var b = src[id];
+      if (!b) return '';
+      used[id] = 1;
+      var svg = b.querySelector('svg');
+      return '<button data-goto="' + id + '">' + (svg ? svg.outerHTML : '') + '<span>' + A.esc(labelOf(b)) + '</span></button>';
+    }
+    var html = A.RAIL_GROUPS.map(function (g) {
+      var items = g.ids.map(btnOf).filter(Boolean).join('');
+      return items ? '<div class="mg">' + g.t + '</div>' + items : '';
+    }).join('');
+    var rest = Object.keys(src).filter(function (id) { return !used[id]; });
+    if (rest.length) html += '<div class="mg">كمان</div>' + rest.map(btnOf).join('');
+    box.innerHTML = html;
+    box.onclick = function (e) {
+      var b = e.target.closest('[data-goto]');
+      if (!b) return;
+      box.classList.remove('on');
+      A.nav(b.dataset.goto);
+    };
+  };
+
+  /* ===== ٣.٩.٣٠: تلميح أول مرة — ٣ خطوات وبس، مرة واحدة ===== */
+  A.firstRunTip = function () {
+    var key = 'bsh_tip_330';
+    try { if (localStorage.getItem(key) === 'done') return; } catch (e) { return; }
+    var row = function (n, t, d) {
+      return '<div class="tipstep"><i>' + n + '</i><div><b>' + t + '</b><span>' + d + '</span></div></div>';
+    };
+    A.modal({
+      title: 'أهلاً بيك 👋', cls: 'narrow',
+      body: '<div class="small muted" style="margin-bottom:10px">٣ حاجات وبس عشان تبدأ من غير ما حد يشرحلك.</div>' +
+        '<div style="display:grid;gap:10px">' +
+        row('١', 'عشان تبيع', 'اكتب اسم الصنف أو امسح الباركود، دوس على الصنف، وبعدين دوس الزرار الكبير «الدفع».') +
+        row('٢', 'عشان ترجّع صنف', 'دوس «مرتجع» تحت السلة، اختار الفاتورة، وحدد الكمية اللي راجعة.') +
+        row('٣', 'عشان تقفّل الوردية', 'من القايمة اللي جنب الشاشة دوس «المزيد» ← «الوردية»، وبعدين «تقفيل الوردية».') +
+        '</div>',
+      foot: '<button class="btn primary lg" data-ok style="flex:1">فهمت — يلا نبيع</button>',
+      onMount: function (w, close) {
+        w.querySelector('[data-ok]').onclick = function () {
+          try { localStorage.setItem(key, 'done'); } catch (e) { }
+          close();
+          if (window.POS) setTimeout(function () { P.focusSearch(); }, 80);
+        };
+      },
+      onClose: function () { try { localStorage.setItem(key, 'done'); } catch (e) { } }
     });
   };
 
@@ -1824,6 +1924,38 @@ window.App = (function () {
       if (k !== action && map[k] === id) clash = k;
     });
     if (clash) return 'الزرار ده مستخدم في: ' + (A.SHORTCUT_NAMES[clash] || clash);
+    return '';
+  };
+
+  /* ===== ٣.٩.٣٠: اختصار كيبورد لكل صنف ===== */
+  A.keyOf = function (p) { return String((p && p.key) || '').trim(); };
+  A.byKey = function (id) {
+    var k = String(id || '').trim();
+    if (!k) return null;
+    return S.products.find(function (p) {
+      return p.active !== false && A.keyOf(p) === k;
+    }) || null;
+  };
+  /* كل الزراير المستخدمة: التشغيلية + الأصناف (بيتخطى صنف pid) */
+  A.keyMap = function (pid) {
+    var out = Object.create(null);
+    var map = A.shortcuts();
+    Object.keys(map).forEach(function (k) { out[String(map[k])] = { kind: 'sys', label: A.SHORTCUT_NAMES[k] || k }; });
+    S.products.forEach(function (p) {
+      var kk = A.keyOf(p);
+      if (!kk || (pid && p.id === pid) || out[kk]) return;
+      out[kk] = { kind: 'product', label: p.name, pid: p.id };
+    });
+    return out;
+  };
+  /* رفض اختصار الصنف — نفس قواعد النظام + تعارض الأصناف */
+  A.productKeyProblem = function (id, pid) {
+    id = String(id || '').trim();
+    if (!id) return '';
+    var prob = A.shortcutProblem(id, '');
+    if (prob) return prob;
+    var other = A.byKey(id);
+    if (other && other.id !== pid) return 'الزرار ده مستخدم للصنف: ' + other.name;
     return '';
   };
 
@@ -2519,11 +2651,15 @@ window.POS = (function () {
           '<div class="crow" id="cartDiscRow" style="display:none"><span>الخصم</span><b class="neg" id="cartDisc">0.00</b></div>' +
           '<button class="btn gold pay big" id="btnPay">الدفع</button>' +
           '<div class="btnrow" style="margin-top:6px;gap:6px">' +
-            '<button class="btn sm" id="btnHold" style="flex:1;font-size:14px;padding:9px">تعليق <span class="muted">F6</span></button>' +
-            '<button class="btn sm ghost" id="btnHolds" style="flex:1;font-size:14px;padding:9px">معلّقة (<span id="holdCnt">0</span>)</button>' +
+            '<button class="btn sm" id="btnHold" style="flex:1;font-size:14px;padding:10px">علّق الفاتورة <span class="muted">F6</span></button>' +
+            '<button class="btn sm ghost" id="btnHolds" style="flex:1;font-size:14px;padding:10px">الفواتير المعلّقة (<span id="holdCnt">0</span>)</button>' +
+          '</div>' +
+          '<div class="btnrow" style="margin-top:6px;gap:6px">' +
+            '<button class="btn sm" id="btnReturnQuick" style="flex:1;font-size:14px;padding:10px">↩ مرتجع صنف</button>' +
+            '<button class="btn sm" id="btnDrawer" style="flex:1;font-size:14px;padding:10px">💰 حركة الدرج</button>' +
           '</div>' +
           '<div class="small muted" style="text-align:center;margin-top:5px">Enter = دفع كاش · Del = مسح السطر · +/- = الكمية · F1 = الاختصارات</div>' +
-          '<button class="adv-toggle" id="advToggle" type="button">خيارات متقدمة ▾</button>' +
+          '<button class="adv-toggle" id="advToggle" type="button">خيارات تانية ▾</button>' +
           '<div class="advbox" id="advBox" hidden>' +
             '<div class="discrow" id="discRow" style="display:none"><span class="small muted">خصم</span>' +
               '<input id="discVal" class="num" inputmode="decimal" value="0">' +
@@ -2531,11 +2667,9 @@ window.POS = (function () {
               '<span style="flex:1"></span><span class="small muted" id="discNote"></span></div>' +
             '<div class="advbtns">' +
               '<button class="btn sm" id="btnLastInv">آخر فاتورة</button>' +
-              '<button class="btn sm" id="btnReturnQuick">مرتجع</button>' +
               '<button class="btn sm ghost" id="cartClear">تفريغ السلة</button>' +
               '<button class="btn sm ghost" id="posCam">📷 مسح بالكاميرا</button>' +
               '<button class="btn sm ghost" id="btnDisc">خصم</button>' +
-              '<button class="btn sm" id="btnDrawer">💰 حركة درج</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -2575,7 +2709,7 @@ window.POS = (function () {
     if (kbdBtn) kbdBtn.onclick = function () { P.shortcuts(); };
     A.el('#advToggle', el).onclick = function () {
       var box = A.el('#advBox', el); box.hidden = !box.hidden;
-      this.textContent = box.hidden ? 'خيارات متقدمة ▾' : 'إخفاء المتقدم ▴';
+      this.textContent = box.hidden ? 'خيارات تانية ▾' : 'إخفاء الخيارات ▴';
     };
     A.el('#cartClear', el).onclick = function () { if (!cart.lines.length) return; P.clearCart(); };
     A.el('#btnPay', el).onclick = function () { P.payModal(); };
@@ -2623,7 +2757,8 @@ window.POS = (function () {
       if (!tracked[p.id]) badge = '';
       else if (st <= 0) badge = '<span class="stk">نفد</span>';
       else if (st <= (p.low || 3)) badge = '<span class="stk low">' + A.num(st) + '</span>';
-      return '<button class="pcard" data-pid="' + p.id + '">' + badge +
+      return '<button class="pcard" data-pid="' + p.id + '">' +
+        (A.keyOf(p) ? '<span class="pk">' + A.esc(A.shortcutLabel(A.keyOf(p))) + '</span>' : '') + badge +
         '<div class="nm">' + A.esc(p.name) + '</div>' +
         '<div class="bc">' + A.esc(p.barcode || '') + '</div>' +
         '<div class="pr">' + (p.priceOpen || !p.price ? '<span class="ask">سعر عند البيع</span>' : '<b>' + A.money(p.price) + '</b><span>' + A.esc(p.unit || '') + '</span>') + '</div>' +
@@ -2692,6 +2827,8 @@ window.POS = (function () {
       A.toast('المتاح من ' + p.name + ' ' + A.num(st) + ' بس. لو هتبيع أكتر، الدفع هيطلب موافقة المدير.', 'gold', 4500);
     }
     P.paintCart();
+    /* ٣.٩.٣٠: بعد الإضافة رجّع التركيز لخانة البحث عشان يكمّل مسح/كتابة على طول */
+    if (!document.querySelector('.modal')) setTimeout(function () { try { P.focusSearch(); } catch (e) { } }, 0);
   };
 
   /* ---------------- اختيارات الصنف (حجم / سكر / إضافات) ---------------- */
@@ -4048,9 +4185,16 @@ window.POS = (function () {
     document.addEventListener('keydown', function (e) {
       /* ٣.٩.٢٨: كل الاختصارات بقت من الإعدادات — والمفاتيح القديمة هي الافتراضي */
       var act = A.shortcutAction(e);
-      if (!act) return;
       var inModal = !!document.querySelector('.modal');
       var typing = P.isTyping(e.target);
+      /* ٣.٩.٣٠: اختصار الصنف — شاشة الكاشير بس، ومن غير مودال أو خانة كتابة */
+      if (!act) {
+        if (A.current !== 'pos' || inModal || typing) return;
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        var kp = A.byKey(A.shortcutId(e));
+        if (kp) { e.preventDefault(); P.add(kp); }
+        return;
+      }
       if (act === 'help') { e.preventDefault(); P.shortcuts(); return; }
       if (act === 'newSale') { e.preventDefault(); A.nav('pos'); P.newSale(); return; }
       if (act === 'payModal') { if (A.current !== 'pos' || inModal) return; e.preventDefault(); P.payModal(); return; }
@@ -4140,11 +4284,11 @@ window.POS = (function () {
         '<button class="btn ' + (mode === 'out' ? 'bad' : '') + '" id="stOut" style="font-size:14px;padding:9px 12px;white-space:nowrap">نفد <b>' + outCount + '</b></button>' +
         '<button class="btn ' + (mode === 'low' ? 'gold' : '') + '" id="stLow" style="font-size:14px;padding:9px 12px;white-space:nowrap">قليل <b>' + lowCount + '</b></button>' +
         '<button class="btn ' + (mode === 'in' ? 'primary' : '') + '" id="stIn2" style="font-size:14px;padding:9px 12px;white-space:nowrap">فيه مخزون <b>' + (rows.length - outCount) + '</b></button>' +
-        '<button class="btn" id="stStocktake" style="font-size:14px;padding:9px 12px;white-space:nowrap">جرد</button>' +
-        '<button class="btn" id="stTransfer" style="font-size:14px;padding:9px 12px;white-space:nowrap">تحويل</button>' +
         '<div style="text-align:left;white-space:nowrap;padding-inline-start:6px"><div class="small muted">قيمة المخزون ' + (hasCost ? '(تكلفة / بيع)' : '(بسعر البيع)') + '</div><div style="font-size:16px;font-weight:800">' + (hasCost ? A.money(totalValue) + ' <span class="muted">/</span> ' : '') + A.money(totalSale) + '</div></div>' +
       '</div>' +
       '<div class="card" id="stAdv" style="padding:8px 12px;display:none;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">' +
+        '<button class="btn sm" id="stStocktake" style="font-size:14px;padding:8px 12px">جرد المخزن</button>' +
+        '<button class="btn sm" id="stTransfer" style="font-size:14px;padding:8px 12px">تحويل بين المنافذ</button>' +
         '<button class="btn sm" id="stScanTake" style="font-size:14px;padding:8px 12px">جرد بالسكانر</button>' +
         '<button class="btn sm" id="stOrder" style="font-size:14px;padding:8px 12px">قايمة الطلب</button>' +
         '<button class="btn sm" id="stExpiry" style="font-size:14px;padding:8px 12px">تواريخ الانتهاء</button>' +
@@ -5341,6 +5485,41 @@ window.POS = (function () {
   };
 
   /* ================= المنتجات ================= */
+  /* ٣.٩.٣٠: لوحة اختصارات الأصناف — المستخدم والفاضي في نظرة واحدة */
+  Inv.keyBoardHTML = function () {
+    var used = A.keyMap();
+    var prods = A.S.products.filter(function (p) { return A.keyOf(p); }).sort(function (a, b) {
+      return String(A.keyOf(a)).localeCompare(String(A.keyOf(b)));
+    });
+    var sc = A.shortcuts();
+    var ops = Object.keys(A.SHORTCUT_DEFAULTS).map(function (k) { return { id: sc[k], name: A.SHORTCUT_NAMES[k] || k }; });
+    var cand = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(['F1', 'F2', 'F3', 'F4', 'F6', 'F7', 'F8', 'F9', 'F10']);
+    var free = cand.filter(function (c) { return !used[c]; });
+    var chip = function (cls, key, txt) {
+      return '<span class="keychip ' + cls + '" title="' + A.esc(txt || A.shortcutLabel(key)) + '"><b>' + A.esc(A.shortcutLabel(key)) + '</b>' +
+        (txt ? '<span>' + A.esc(txt) + '</span>' : '') + '</span>';
+    };
+    var open = Inv._keyOpen !== false;
+    return '<div class="card" id="keyBoard" style="margin-bottom:12px">' +
+      '<div class="split" style="align-items:center">' +
+        '<h3 style="margin:0">اختصارات الأصناف</h3>' +
+        '<span class="small muted">' + A.num(prods.length) + ' صنف ليه اختصار · ' + A.num(ops.length) + ' زرار للنظام</span>' +
+        '<div style="flex:1"></div>' +
+        '<button class="btn sm ghost" id="keyToggle">' + (open ? 'إخفاء' : 'عرض') + '</button>' +
+      '</div>' +
+      (open ?
+        '<div style="margin-top:8px"><div class="small muted" style="margin-bottom:5px">مستخدم في أصناف</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
+          (prods.length ? prods.map(function (p) { return chip('prod', A.keyOf(p), p.name); }).join('') : '<span class="small muted">مفيش أصناف ليها اختصار لحد دلوقتي</span>') +
+          '</div></div>' +
+        '<div style="margin-top:10px"><div class="small muted" style="margin-bottom:5px">مستخدم في النظام — مش متاح للأصناف</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px">' + ops.map(function (o) { return chip('sys', o.id, o.name); }).join('') + '</div></div>' +
+        '<div style="margin-top:10px"><div class="small muted" style="margin-bottom:5px">فاضي — تقدر تاخده لأي صنف</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px">' + free.map(function (c) { return chip('free', c, ''); }).join('') + '</div></div>'
+        : '') +
+      '</div>';
+  };
+
   Inv.products = function () {
     var el = document.getElementById('screen-products');
     var q = (Inv._prodQ || '').trim().toLowerCase();
@@ -5351,16 +5530,21 @@ window.POS = (function () {
         '<button class="btn primary" id="prNew" style="font-size:17px;padding:11px 20px">+ صنف جديد</button></div>' +
       '<div class="card" style="padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:nowrap">' +
         '<input class="inp" id="prQ" placeholder="ابحث بالاسم أو الباركود" value="' + A.esc(Inv._prodQ || '') + '" style="font-size:17px;padding:12px 14px;flex:1;min-width:180px">' +
-        (A.isAdmin() ? '<button class="btn" id="prCsv" style="font-size:14px;padding:9px 12px;white-space:nowrap">استيراد أصناف (CSV)</button>' : '') +
-        (A.isAdmin() ? '<button class="btn" id="prCheck" style="font-size:14px;padding:9px 12px;white-space:nowrap">فحص المخزن</button>' : '') +
-        (A.isAdmin() ? '<button class="btn" id="prClean" style="font-size:14px;padding:9px 12px;white-space:nowrap">فحص وتنظيف</button>' : '') +
-        (A.isAdmin() ? '<button class="btn" id="prMerge" style="font-size:14px;padding:9px 12px;white-space:nowrap">دمج متشابهي الاسم</button>' : '') +
-        '<button class="btn" id="prSort" style="font-size:14px;padding:9px 12px;white-space:nowrap">' + (A.stockFirstOn() ? 'ترتيب: الأكثر رصيدًا ✓' : 'ترتيب: بدون') + '</button>' +
-        '<button class="btn" id="prLink" style="font-size:14px;padding:9px 12px;white-space:nowrap">ربط باركود</button>' +
-        (A.isAdmin() ? '<button class="btn ghost" id="prImport" style="font-size:14px;padding:9px 12px;white-space:nowrap">كتالوج بشري</button>' : '') +
-        '<button class="btn" id="prNoPrice" style="font-size:14px;padding:9px 12px;white-space:nowrap">من غير سعر <b>' + A.num(A.S.products.filter(function (x) { return x.priceOpen || !x.price; }).length) + '</b></button>' +
         '<span class="small muted" id="prCount" style="white-space:nowrap">' + A.num(list.length) + ' نتيجة</span>' +
+        '<button class="btn" data-menu="prMenu" style="font-size:14px;padding:9px 12px;white-space:nowrap">⋮ خيارات الأصناف</button>' +
+        '<div class="menu" id="prMenu">' +
+          '<button id="prNoPrice">أصناف من غير سعر <b style="margin-inline-start:auto">' + A.num(A.S.products.filter(function (x) { return x.priceOpen || !x.price; }).length) + '</b></button>' +
+          '<button id="prLink">ربط باركود بصنف</button>' +
+          '<button id="prSort">' + (A.stockFirstOn() ? 'الترتيب: الأكثر رصيدًا الأول ✓' : 'الترتيب: عادي') + '</button>' +
+          '<div class="msep"></div>' +
+          (A.isAdmin() ? '<button id="prCsv">استيراد أصناف من ملف Excel/CSV</button>' : '') +
+          (A.isAdmin() ? '<button id="prImport">تحميل كتالوج الأصناف الجاهز</button>' : '') +
+          (A.isAdmin() ? '<button id="prCheck">فحص أرقام الأصناف والباركود</button>' : '') +
+          (A.isAdmin() ? '<button id="prClean">تنظيف الأصناف القديمة</button>' : '') +
+          (A.isAdmin() ? '<button id="prMerge">دمج الأصناف اللي اسمها زي بعض</button>' : '') +
+        '</div>' +
       '</div>' +
+      Inv.keyBoardHTML() +
       (A.S.settings.catalogImportedAt ? '' : '<div class="hint gold" style="margin-bottom:10px">لسه الكتالوج ما اتحمّلش. اضغط «كتالوج بشري» عشان تجيب الـ٢٨٨ صنف مرة واحدة.</div>') +
       '<div class="card" style="padding:4px 0 0">' +
         '<div class="scroll" id="prodList" style="max-height:calc(100vh - 250px)">' +
@@ -5393,6 +5577,10 @@ window.POS = (function () {
     if (A.isAdmin()) A.el('#prCsv', el).onclick = function () { Inv.importCsv(); };
     if (A.isAdmin()) A.el('#prCheck', el).onclick = function () { Inv.stockCheck(); };
     if (A.isAdmin() && A.el('#prClean', el)) A.el('#prClean', el).onclick = function () { Inv.cleanup399(); };
+    if (A.el('#keyToggle', el)) A.el('#keyToggle', el).onclick = function () {
+      Inv._keyOpen = (Inv._keyOpen === false);
+      Inv.products();
+    };
     if (A.el('#prSort', el)) A.el('#prSort', el).onclick = function () {
       var on = !A.stockFirstOn();
       A.saveSettings({ stockFirst: on });
@@ -6740,6 +6928,15 @@ window.POS = (function () {
         '<datalist id="catList">' + cats.map(function (c) { return '<option value="' + A.esc(c) + '">'; }).join('') + '</datalist></div>' +
       '<div class="field"><label>الكود السريع (اختياري)</label><input class="inp mono" id="epQCode" autocomplete="off" value="' + A.esc(p ? (p.qcode || '') : '') + '" placeholder="مثال: LAT أو 11">' +
         '<div class="small muted">يتكتب في الكاشير بدل البحث ويفتح الصنف على طول</div></div>' +
+      /* ٣.٩.٣٠: اختصار كيبورد للصنف */
+      '<div class="field"><label>اختصار كيبورد (اختياري)</label>' +
+        '<div style="display:flex;gap:6px;align-items:stretch">' +
+          '<button type="button" class="btn" id="epKey" data-key="' + A.esc(p ? (p.key || '') : '') + '" data-pid="' + A.esc(p ? p.id : '') + '" dir="ltr" ' +
+            'style="flex:1;font-family:ui-monospace,SFMono-Regular,monospace;font-size:15px;min-height:40px;padding:8px">' +
+            (p && p.key ? A.esc(A.shortcutLabel(p.key)) : 'اضغط الزرار…') + '</button>' +
+          '<button type="button" class="btn ghost sm" id="epKeyClr">تفريغ</button>' +
+        '</div>' +
+        '<div class="small muted">دوس على الخانة واضغط الزرار اللي عايزه — في الكاشير بضغطة واحدة الصنف ييجي للسلة. Esc يلغي.</div></div>' +
 
       /* ---------- ٣.٩.٢٦: اختيارات الصنف ---------- */
       '<div class="field full" style="grid-column:1/-1"><label>اختيارات الصنف (الحجم / السكر / الإضافات)</label>' +
@@ -6785,7 +6982,52 @@ window.POS = (function () {
         : 'اكتب الاسم والباركود والسعر — والباقي تحت «متقدم» لو احتاجه.') + '</div>';
   };
   /* ربط مشترك للفورم: يفتكر «متقدم» مفتوح ولا مقفول، وEnter في آخر خانة ظاهرة بيحفظ */
+  /* ٣.٩.٣٠: تسجيل اختصار الصنف بالضغط على الزرار */
+  Inv.wireKeyField = function (w) {
+    var btn = w.querySelector('#epKey');
+    if (!btn) return;
+    var clr = w.querySelector('#epKeyClr');
+    w.__key = String(btn.dataset.key || '').trim();
+    var pid = String(btn.dataset.pid || '');
+    var listening = false;
+    function paint() {
+      btn.textContent = w.__key ? A.shortcutLabel(w.__key) : 'اضغط الزرار…';
+      btn.classList.toggle('gold', !w.__key);
+    }
+    function stop() {
+      listening = false;
+      document.removeEventListener('keydown', onKey, true);
+      paint();
+    }
+    function onKey(ev) {
+      if (!document.contains(btn)) { listening = false; document.removeEventListener('keydown', onKey, true); return; }
+      if (ev.key === 'Control' || ev.key === 'Alt' || ev.key === 'Shift' || ev.key === 'Meta') return;
+      ev.preventDefault(); ev.stopPropagation();
+      if (ev.key === 'Escape') { A.toast('اتلغى — مفيش تغيير', 'gold', 1600); stop(); return; }
+      var id = A.shortcutId(ev);
+      var prob = A.productKeyProblem(id, pid);
+      if (prob) { A.toast(prob, 'bad', 4600); return; }
+      w.__key = id;
+      stop();
+      A.toast('اختصار الصنف: ' + A.shortcutLabel(id), 'ok', 1800);
+    }
+    btn.onclick = function (e) {
+      e.preventDefault();
+      if (listening) { stop(); return; }
+      listening = true;
+      btn.textContent = 'اضغط الزرار…';
+      document.addEventListener('keydown', onKey, true);
+    };
+    if (clr) clr.onclick = function () {
+      if (listening) stop();
+      w.__key = '';
+      paint();
+    };
+    paint();
+  };
+
   Inv.wireProductForm = function (w, onSave) {
+    Inv.wireKeyField(w);
     var adv = w.querySelector('#epAdv');
     if (adv) adv.addEventListener('toggle', function () { A.saveSettings({ pFormAdv: !!adv.open }); });
     ['#epPrice', '#epUnit', '#epCat'].forEach(function (sel) {
@@ -6833,6 +7075,13 @@ window.POS = (function () {
     var qcErr = A.qcodeProblem(qc, rec.id);
     if (qcErr) return { error: qcErr };
     rec.qcode = qc;
+    /* ٣.٩.٣٠: اختصار الكيبورد */
+    var pk = String(w.__key == null ? '' : w.__key).trim();
+    if (pk) {
+      var pkErr = A.productKeyProblem(pk, rec.id);
+      if (pkErr) return { error: pkErr };
+    }
+    rec.key = pk;
     rec.opts = (w.__opts || []).map(function (g) {
       return {
         id: g.id, name: String(g.name || '').trim(), req: !!g.req, multi: !!g.multi,
@@ -7855,7 +8104,11 @@ window.POS = (function () {
     el.innerHTML =
       '<div class="pagehead"><h1>الوردية والتقفيل — ' + A.esc(A.outlet(oid).name) + '</h1><div class="grow"></div>' +
         '<button class="btn" id="shDrawer">حركة درج</button>' +
-        '<button class="btn" id="shDayPrint">طباعة تقفيل اليوم</button>' +
+        '<button class="btn" data-menu="shMenu" style="padding:10px 13px">⋮</button>' +
+        '<div class="menu" id="shMenu">' +
+          '<button id="shDayPrint">طباعة تقفيل اليوم كله</button>' +
+          '<button id="shDrawerPrint">طباعة كشف حركات الدرج</button>' +
+        '</div>' +
         (sh ? '<button class="btn primary" id="shClose">تقفيل الوردية</button>' : '<button class="btn primary" id="shOpen">فتح وردية</button>') + '</div>' +
 
       (sh ? '<div class="grid4" style="margin-bottom:14px">' +
@@ -8721,9 +8974,12 @@ window.POS = (function () {
 
     el.innerHTML =
       '<div class="pagehead"><h1>التقارير</h1><div class="grow"></div>' +
-        '<button class="btn" id="rpCsv">تصدير CSV</button>' +
-        '<button class="btn" id="rpLog">سجل العمليات</button>' +
-        '<button class="btn primary" id="rpA4">طباعة A4</button>' +
+        '<button class="btn primary" id="rpA4">طباعة التقرير</button>' +
+        '<button class="btn" data-menu="rpMenu" style="padding:10px 13px">⋮</button>' +
+        '<div class="menu" id="rpMenu">' +
+          '<button id="rpCsv">تنزيل التقرير ملف Excel/CSV</button>' +
+          '<button id="rpLog">سجل كل العمليات اللي اتعملت</button>' +
+        '</div>' +
         '<div class="seg" id="rpSeg">' + [1, 7, 30].map(function (d) { return '<button data-d="' + d + '" class="' + (days === d ? 'on' : '') + '">' + (d === 1 ? 'اليوم' : d + ' أيام') + '</button>'; }).join('') + '</div></div>' +
       '<div class="grid4" style="margin-bottom:14px">' +
         '<div class="kpi ok"><div class="k">صافي الربح</div><div class="v">' + A.money(netProfit) + ' <small>' + A.S.settings.cur + '</small></div>' +
@@ -10917,24 +11173,38 @@ window.POS = (function () {
         btn.style.display = on ? '' : 'none';
       };
       A.navCompact();
+      /* ٣.٩.٣٠: «المزيد» قايمة منسدلة واضحة — كل شاشة ليها باب من هنا */
       var mbtn = document.getElementById('railMoreBtn');
-      if (mbtn) mbtn.onclick = function () {
-        A.modal({
-          title: 'المزيد',
-          body: '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-            A.els('#railMore [data-nav]').map(function (b) {
-              var t = b.querySelector('span');
-              return '<button class="btn" data-go="' + b.dataset.nav + '" style="padding:12px;font-size:15px">' + (t ? t.textContent : b.dataset.nav) + '</button>';
-            }).join('') + '</div>',
-          foot: '<button class="btn ghost" data-close>إغلاق</button>',
-          onMount: function (w, close) {
-            w.querySelector('[data-close]').onclick = close;
-            w.querySelectorAll('[data-go]').forEach(function (b) {
-              b.onclick = function () { close(); A.nav(b.dataset.go); };
-            });
-          }
-        });
+      if (mbtn) mbtn.onclick = function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var menu = document.getElementById('railMenu');
+        if (!menu) return;
+        if (menu.classList.contains('on')) { menu.classList.remove('on'); return; }
+        A.buildRailMenu();
+        var r = mbtn.getBoundingClientRect();
+        menu.style.right = Math.round(window.innerWidth - r.right) + 'px';
+        menu.style.bottom = Math.round(window.innerHeight - r.bottom) + 'px';
+        menu.classList.add('on');
       };
+      document.addEventListener('click', function (e) {
+        var rm = document.getElementById('railMenu');
+        if (rm && rm.classList.contains('on') && !e.target.closest('#railMenu') && !e.target.closest('#railMoreBtn')) rm.classList.remove('on');
+        var t = e.target.closest('[data-menu]');
+        if (t) {
+          e.preventDefault(); e.stopPropagation();
+          var m = document.getElementById(t.dataset.menu);
+          if (!m) return;
+          var wasOpen = m.classList.contains('on');
+          A.els('.menu.on').forEach(function (x) { x.classList.remove('on'); });
+          if (wasOpen) return;
+          var r2 = t.getBoundingClientRect();
+          m.style.top = Math.round(r2.bottom + 6) + 'px';
+          m.style.left = Math.round(Math.max(8, Math.min(r2.left, window.innerWidth - 260))) + 'px';
+          m.classList.add('on');
+          return;
+        }
+        A.els('.menu.on').forEach(function (x) { x.classList.remove('on'); });
+      });
       document.getElementById('btnLock').onclick = function () {
         sessionStorage.removeItem('bsh_session');
         location.reload();
@@ -10949,6 +11219,8 @@ window.POS = (function () {
         /* متسجلش: الملف بيتسلّم لوحده */
       }
       window.POS.init();
+      /* ٣.٩.٣٠: تلميح أول مرة — ٣ خطوات مرة واحدة بس */
+      try { A.firstRunTip(); } catch (e) { }
     });
   }
 
